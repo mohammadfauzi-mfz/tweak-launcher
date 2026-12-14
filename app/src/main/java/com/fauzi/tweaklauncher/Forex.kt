@@ -61,6 +61,11 @@ class FxQuote(val code: String, val price: Double, val first: Double, val series
 
 object Fx {
     const val DEFAULT = "XAUUSD,BTCUSD,EURUSD,USDIDR"
+    val TFS = listOf("15m" to "M15", "1h" to "H1", "4h" to "H4", "1d" to "D1")
+    fun tfLabel(tf: String) = TFS.firstOrNull { it.first == tf }?.second ?: "H1"
+    private fun gran(tf: String) = when (tf) { "15m" -> 900; "4h" -> 14400; "1d" -> 86400; else -> 3600 }
+    private fun span(tf: String) = when (tf) { "15m" -> "6 jam"; "4h" -> "4 hari"; "1d" -> "24 hari"; else -> "24 jam" }
+    fun spanLabel(tf: String) = span(tf)
 
     fun name(code: String): String = when (code) {
         "XAUUSD" -> "Gold"
@@ -82,8 +87,8 @@ object Fx {
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("fxcache", Context.MODE_PRIVATE)
 
-    fun cached(ctx: Context, src: String, code: String): FxQuote? {
-        val j = prefs(ctx).getString("$src|$code", null) ?: return null
+    fun cached(ctx: Context, src: String, tf: String, code: String): FxQuote? {
+        val j = prefs(ctx).getString("$src|$tf|$code", null) ?: return null
         return try {
             val o = JSONObject(j)
             val a = o.getJSONArray("s")
@@ -94,17 +99,17 @@ object Fx {
         }
     }
 
-    private fun save(ctx: Context, src: String, code: String, closes: List<Double>) {
+    private fun save(ctx: Context, src: String, tf: String, code: String, closes: List<Double>) {
         val o = JSONObject()
         o.put("t", System.currentTimeMillis())
         o.put("s", org.json.JSONArray(closes))
-        prefs(ctx).edit().putString("$src|$code", o.toString()).apply()
+        prefs(ctx).edit().putString("$src|$tf|$code", o.toString()).apply()
     }
 
     /** Muat semua simbol. Yang gagal diambil memakai cache terakhir (live = false); tanpa cache = null. */
-    suspend fun loadAll(ctx: Context, src: String, codes: List<String>): Map<String, FxQuote?> = withContext(Dispatchers.IO) {
+    suspend fun loadAll(ctx: Context, src: String, tf: String, codes: List<String>): Map<String, FxQuote?> = withContext(Dispatchers.IO) {
         val got: Map<String, List<Double>> = try {
-            if (src == "deriv") deriv(codes) else codes.associateWith { biquote(it) }
+            if (src == "deriv") deriv(codes, tf) else codes.associateWith { biquote(it, tf) }
         } catch (e: Exception) {
             emptyMap()
         }
@@ -112,18 +117,18 @@ object Fx {
         for (c in codes) {
             val l = got[c]
             if (l != null && l.size >= 2) {
-                save(ctx, src, c, l)
+                save(ctx, src, tf, c, l)
                 out[c] = FxQuote(c, l.last(), l.first(), l, System.currentTimeMillis(), true)
             } else {
-                out[c] = cached(ctx, src, c)
+                out[c] = cached(ctx, src, tf, c)
             }
         }
         out
     }
 
-    private fun biquote(code: String): List<Double> {
+    private fun biquote(code: String, tf: String): List<Double> {
         return try {
-            val u = "https://biquote.io/api/${URLEncoder.encode(code, "UTF-8")}/ohlc?interval=1h&limit=30"
+            val u = "https://biquote.io/api/${URLEncoder.encode(code, "UTF-8")}/ohlc?interval=$tf&limit=30"
             val c = URL(u).openConnection() as HttpURLConnection
             c.connectTimeout = 8000
             c.readTimeout = 8000
@@ -157,7 +162,7 @@ object Fx {
         else -> null
     }
 
-    private fun deriv(codes: List<String>): Map<String, List<Double>> {
+    private fun deriv(codes: List<String>, tf: String): Map<String, List<Double>> {
         val out = ConcurrentHashMap<String, List<Double>>()
         val map = codes.mapNotNull { c -> dSym(c)?.let { c to it } }.toMap()
         if (map.isEmpty()) return out
@@ -167,7 +172,7 @@ object Fx {
         val ws = client.newWebSocket(req, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 for ((c, s) in map) {
-                    webSocket.send("""{"ticks_history":"$s","adjust_start_time":1,"count":25,"end":"latest","granularity":3600,"style":"candles","passthrough":{"c":"$c"}}""")
+                    webSocket.send("""{"ticks_history":"$s","adjust_start_time":1,"count":25,"end":"latest","granularity":${gran(tf)},"style":"candles","passthrough":{"c":"$c"}}""")
                 }
             }
 
@@ -204,14 +209,15 @@ fun FxWidget(vm: MainVm) {
     val cfg = vm.cfg
     val codes = Fx.parse(cfg.fxSyms)
     val src = cfg.fxSrc
+    val tf = cfg.fxTf
     val data = remember { mutableStateOf<Map<String, FxQuote?>>(emptyMap()) }
     val loaded = remember { mutableStateOf(false) }
     val detail = remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(src, cfg.fxSyms) {
+    LaunchedEffect(src, tf, cfg.fxSyms) {
         loaded.value = false
-        data.value = codes.associateWith { Fx.cached(ctx, src, it) }
+        data.value = codes.associateWith { Fx.cached(ctx, src, tf, it) }
         while (true) {
-            data.value = Fx.loadAll(ctx, src, codes)
+            data.value = Fx.loadAll(ctx, src, tf, codes)
             loaded.value = true
             delay(60_000)
         }
@@ -276,13 +282,13 @@ fun FxWidget(vm: MainVm) {
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(Fx.price(dq.price), color = Pal.text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                    Text(String.format(Locale.US, "%+.2f%% dalam 24 jam", dq.pct), color = col, fontSize = 13.sp)
+                    Text(String.format(Locale.US, "%+.2f%% dalam ${Fx.spanLabel(tf)}", dq.pct), color = col, fontSize = 13.sp)
                     Spark(dq.series, col, Modifier.fillMaxWidth().height(150.dp))
                     Text(
                         "Tertinggi ${Fx.price(dq.series.max())}   Terendah ${Fx.price(dq.series.min())}",
                         color = Pal.sub, fontSize = 12.sp
                     )
-                    Text("Candle H1, sumber ${if (src == "deriv") "Deriv" else "Biquote"}", color = Pal.sub, fontSize = 11.sp)
+                    Text("Candle ${Fx.tfLabel(tf)}, sumber ${if (src == "deriv") "Deriv" else "Biquote"}", color = Pal.sub, fontSize = 11.sp)
                 }
             },
             confirmButton = { ActionButton("Tutup", primary = true) { detail.value = null } }

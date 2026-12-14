@@ -113,6 +113,7 @@ class Cfg(ctx: Context) {
     var musicWidget by s("musicWidget", true)
     var fxOn by s("fxOn", true)
     var fxSrc by s("fxSrc", "biquote")
+    var fxTf by s("fxTf", "1h")
     var fxSyms by s("fxSyms", Fx.DEFAULT)
     var hudName by s("hudName", "")
     var jvOn by s("jvOn", true)

@@ -237,6 +237,7 @@ private fun HomePage(vm: MainVm) {
     SwitchRow("Grafik forex di Beranda", "Kartu harga dan grafik mini (emas, BTC, forex, dan lainnya) di atas kolom aplikasi (mode Modern). Butuh internet; data terakhir disimpan untuk saat offline.", cfg.fxOn) { cfg.fxOn = it }
     if (cfg.fxOn) {
         ChoiceRow("Sumber data forex", listOf("biquote" to "Biquote", "deriv" to "Deriv"), cfg.fxSrc) { cfg.fxSrc = it }
+        ChoiceRow("Timeframe grafik (24 candle terakhir)", Fx.TFS.map { it.first to it.second }, cfg.fxTf) { cfg.fxTf = it }
         Text("Simbol, pisahkan koma, maksimal 6 (contoh: XAUUSD,BTCUSD,EURUSD). Deriv: tanpa USDIDR; ada ETHUSD dan US30.", color = Pal.sub, fontSize = 12.sp)
         val fxT = remember { mutableStateOf(cfg.fxSyms) }
         InputBox(fxT.value, { fxT.value = it.uppercase(); cfg.fxSyms = it.uppercase() }, "XAUUSD,BTCUSD,EURUSD,USDIDR")
