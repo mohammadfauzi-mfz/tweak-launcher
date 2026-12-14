@@ -86,6 +86,7 @@ fun HomeScreen(vm: MainVm) {
                     "profile" -> ProfileCard(vm)
                     "stats" -> if (vm.hudOn) HudStats(vm) else StatsCard(vm)
                     "apps" -> {
+                        if (cfg.fxOn && cfg.uiMode == "modern") FxWidget(vm)
                         if (cfg.musicWidget && cfg.uiMode == "modern") MusicWidget(vm)
                         AppsGrid(vm)
                     }

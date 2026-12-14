@@ -234,6 +234,13 @@ private fun HomePage(vm: MainVm) {
     val cfg = vm.cfg
     val secs = Layout.parse(cfg.homeSections)
     SwitchRow("Pemutar musik di Beranda", "Widget minimalis dengan spektrum di atas kolom aplikasi (mode Modern). Tampil saat ada musik dari aplikasi pemutar. Butuh akses notifikasi.", cfg.musicWidget) { cfg.musicWidget = it }
+    SwitchRow("Grafik forex di Beranda", "Kartu harga dan grafik mini (emas, BTC, forex, dan lainnya) di atas kolom aplikasi (mode Modern). Butuh internet; data terakhir disimpan untuk saat offline.", cfg.fxOn) { cfg.fxOn = it }
+    if (cfg.fxOn) {
+        ChoiceRow("Sumber data forex", listOf("biquote" to "Biquote", "deriv" to "Deriv"), cfg.fxSrc) { cfg.fxSrc = it }
+        Text("Simbol, pisahkan koma, maksimal 6 (contoh: XAUUSD,BTCUSD,EURUSD). Deriv: tanpa USDIDR; ada ETHUSD dan US30.", color = Pal.sub, fontSize = 12.sp)
+        val fxT = remember { mutableStateOf(cfg.fxSyms) }
+        InputBox(fxT.value, { fxT.value = it.uppercase(); cfg.fxSyms = it.uppercase() }, "XAUUSD,BTCUSD,EURUSD,USDIDR")
+    }
     FoldCard("set_secs", "Bagian Beranda (urutan dan tampil)", defaultOpen = false) {
         secs.forEachIndexed { i, (k, on) ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
