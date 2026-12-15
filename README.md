@@ -83,3 +83,4 @@ Launcher Android untuk tweak performa **tanpa root**, memakai Shizuku. Tampilann
 - Windows Phone: opsi ikon aplikasi garis putih/hitam (otomatis dari ikon asli), diatur di Tema Windows Phone.
 - Grafik forex di Beranda Modern: kartu daftar simbol (emas, BTC, forex, dll) dengan harga, perubahan 24 jam, dan grafik area mini; sumber Biquote atau Deriv, cache untuk offline, ketuk baris untuk grafik besar.
 - Grafik forex: pilihan timeframe M15/H1/H4/D1 di pengaturan.
+- Grafik forex: endpoint Deriv diperbarui ke api.derivws.com (public), pesan galat tampil di baris bila gagal.

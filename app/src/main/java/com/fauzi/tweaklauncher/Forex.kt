@@ -60,6 +60,7 @@ class FxQuote(val code: String, val price: Double, val first: Double, val series
 }
 
 object Fx {
+    @Volatile var lastErr: String = ""
     const val DEFAULT = "XAUUSD,BTCUSD,EURUSD,USDIDR"
     val TFS = listOf("15m" to "M15", "1h" to "H1", "4h" to "H4", "1d" to "D1")
     fun tfLabel(tf: String) = TFS.firstOrNull { it.first == tf }?.second ?: "H1"
@@ -167,20 +168,24 @@ object Fx {
         val map = codes.mapNotNull { c -> dSym(c)?.let { c to it } }.toMap()
         if (map.isEmpty()) return out
         val latch = CountDownLatch(map.size)
+        val ids = ConcurrentHashMap<Int, String>()
+        lastErr = ""
         val client = OkHttpClient.Builder().connectTimeout(8, TimeUnit.SECONDS).build()
-        val req = Request.Builder().url("wss://ws.derivws.com/websockets/v3?app_id=1089").build()
+        val req = Request.Builder().url("wss://api.derivws.com/trading/v1/options/ws/public").build()
         val ws = client.newWebSocket(req, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 for ((c, s) in map) {
-                    webSocket.send("""{"ticks_history":"$s","adjust_start_time":1,"count":25,"end":"latest","granularity":${gran(tf)},"style":"candles","passthrough":{"c":"$c"}}""")
+                    val id = ids.size + 1
+                    ids[id] = c
+                    webSocket.send("""{"ticks_history":"$s","adjust_start_time":1,"count":25,"end":"latest","start":1,"granularity":${gran(tf)},"style":"candles","req_id":$id}""")
                 }
             }
 
             override fun onMessage(webSocket: WebSocket, text: String) {
                 try {
                     val j = JSONObject(text)
-                    val c = j.optJSONObject("passthrough")?.optString("c")
-                        ?: j.optJSONObject("echo_req")?.optJSONObject("passthrough")?.optString("c")
+                    val c = ids[j.optInt("req_id", -1)]
+                    j.optJSONObject("error")?.let { lastErr = "${c ?: ""}: ${it.optString("message")}".take(60) }
                     val cs = j.optJSONArray("candles")
                     if (c != null && cs != null) out[c] = List(cs.length()) { cs.getJSONObject(it).getDouble("close") }.takeLast(24)
                     if (c != null) latch.countDown()
@@ -189,6 +194,7 @@ object Fx {
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                lastErr = "Koneksi Deriv gagal: ${t.javaClass.simpleName} ${t.message ?: ""}".take(80)
                 while (latch.count > 0) latch.countDown()
             }
         })
@@ -263,7 +269,7 @@ fun FxWidget(vm: MainVm) {
                             )
                         }
                     } else {
-                        Text(if (loaded.value) "tidak tersedia" else "memuat...", color = Pal.sub, fontSize = 12.sp)
+                        Text(if (loaded.value) "tidak tersedia" + (if (Fx.lastErr.isNotEmpty() && src == "deriv") " (${Fx.lastErr})" else "") else "memuat...", color = Pal.sub, fontSize = 11.sp, maxLines = 2)
                     }
                 }
                 if (q != null) Spark(q.series, col, Modifier.width(76.dp).height(32.dp))
