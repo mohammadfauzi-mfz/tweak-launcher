@@ -84,3 +84,4 @@ Launcher Android untuk tweak performa **tanpa root**, memakai Shizuku. Tampilann
 - Grafik forex di Beranda Modern: kartu daftar simbol (emas, BTC, forex, dll) dengan harga, perubahan 24 jam, dan grafik area mini; sumber Biquote atau Deriv, cache untuk offline, ketuk baris untuk grafik besar.
 - Grafik forex: pilihan timeframe M15/H1/H4/D1 di pengaturan.
 - Grafik forex: endpoint Deriv diperbarui ke api.derivws.com (public), pesan galat tampil di baris bila gagal.
+- Halaman Pasar di Beranda Modern (geser kiri): kalender ekonomi USD (WITA) dan berita Bitcoin/Emas Inggris + Indonesia, cache offline.

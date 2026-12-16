@@ -235,6 +235,7 @@ private fun HomePage(vm: MainVm) {
     val secs = Layout.parse(cfg.homeSections)
     SwitchRow("Pemutar musik di Beranda", "Widget minimalis dengan spektrum di atas kolom aplikasi (mode Modern). Tampil saat ada musik dari aplikasi pemutar. Butuh akses notifikasi.", cfg.musicWidget) { cfg.musicWidget = it }
     SwitchRow("Grafik forex di Beranda", "Kartu harga dan grafik mini (emas, BTC, forex, dan lainnya) di atas kolom aplikasi (mode Modern). Butuh internet; data terakhir disimpan untuk saat offline.", cfg.fxOn) { cfg.fxOn = it }
+    SwitchRow("Halaman Pasar (geser kiri)", "Geser Beranda ke kiri (mode Modern) untuk kalender ekonomi USD dan berita Bitcoin/Emas. Butuh internet; data terakhir disimpan.", cfg.mktOn) { cfg.mktOn = it }
     if (cfg.fxOn) {
         ChoiceRow("Sumber data forex", listOf("biquote" to "Biquote", "deriv" to "Deriv"), cfg.fxSrc) { cfg.fxSrc = it }
         ChoiceRow("Timeframe grafik (24 candle terakhir)", Fx.TFS.map { it.first to it.second }, cfg.fxTf) { cfg.fxTf = it }
