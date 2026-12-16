@@ -152,7 +152,19 @@ object JarvisBrain {
 
     private fun has(t: String, vararg w: String) = w.any { t.contains(it) }
 
+    /** Perintah pendek dicoba lewat kata kunci dulu; kalimat panjang atau yang tidak dipahami diteruskan ke AI bila aktif. */
     suspend fun handle(ctx: Context, vm: MainVm, raw: String): String {
+        val ai = vm.cfg.jvAi && vm.cfg.jvKey.isNotBlank()
+        if (ai && norm(raw).split(" ").size > 4) JarvisAi.ask(vm, raw)?.let { return it }
+        val r = handleLocal(ctx, vm, raw)
+        if (ai && r.startsWith("Maaf, saya belum paham")) {
+            JarvisAi.ask(vm, raw)?.let { return it }
+            if (JarvisAi.err.isNotEmpty()) return "AI tidak bisa dijangkau. ${JarvisAi.err}"
+        }
+        return r
+    }
+
+    private suspend fun handleLocal(ctx: Context, vm: MainVm, raw: String): String {
         val t = norm(raw)
         val st = vm.stats
         val loc = Locale("id", "ID")

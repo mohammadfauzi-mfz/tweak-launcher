@@ -6,7 +6,7 @@ import org.json.JSONObject
 
 /** Ekspor dan impor seluruh pengaturan sebagai satu berkas JSON. */
 object Backup {
-    private val skip = setOf("applied", "lastUpdateCheck", "askedNotif")
+    private val skip = setOf("applied", "lastUpdateCheck", "askedNotif", "jvKey")
 
     fun export(sp: SharedPreferences): String {
         val root = JSONObject()

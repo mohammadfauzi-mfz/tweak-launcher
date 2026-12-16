@@ -176,6 +176,14 @@ private fun AppearancePage(vm: MainVm) {
             SwitchRow("Utamakan offline", "Pakai pengenal suara di HP. Perlu paket bahasa Indonesia offline", cfg.jvOffline) { cfg.jvOffline = it }
             SwitchRow("Peringatan proaktif", "Jarvis memberi tahu saat baterai rendah, suhu tinggi, atau memori penuh (saat launcher terbuka)", cfg.jvAlert) { cfg.jvAlert = it }
             SwitchRow("Ringkasan pagi", "Sapaan dan ringkasan kondisi HP sekali sehari, pukul 05.00 sampai 11.00", cfg.jvBrief) { cfg.jvBrief = it }
+            SwitchRow("Jawaban AI (Gemini)", "Kalimat bebas atau yang tidak dikenali dijawab Gemini. Butuh internet dan kunci API sendiri.", cfg.jvAi) { cfg.jvAi = it }
+            if (cfg.jvAi) {
+                Text("Kunci API Gemini (dapatkan gratis di aistudio.google.com/apikey)", color = Pal.sub, fontSize = 12.sp)
+                InputBox(cfg.jvKey, { cfg.jvKey = it.trim() }, "AIza...", Modifier.fillMaxWidth())
+                Text("Model", color = Pal.sub, fontSize = 12.sp)
+                InputBox(cfg.jvModel, { cfg.jvModel = it.trim() }, "gemini-2.5-flash", Modifier.fillMaxWidth())
+                Hint("Teks yang Anda ucapkan dikirim ke Google. Kunci hanya disimpan di HP ini dan tidak ikut ekspor cadangan. Jika AI gagal, Jarvis memakai perintah kata kunci.")
+            }
             Hint("Unduh paket offline: Setelan HP > Aplikasi > Layanan Suara Google > Pengenalan ucapan offline > Bahasa Indonesia. Contoh perintah: \"buka WhatsApp\", \"status baterai\", \"mode hemat\", \"bersihkan cache\", \"kunci layar\".")
         }
     }
