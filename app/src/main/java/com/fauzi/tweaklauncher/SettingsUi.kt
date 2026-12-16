@@ -445,11 +445,13 @@ private fun AutomationPage(vm: MainVm) {
     val secOn = rev >= 0 && Sec.canWriteSecure()
     val sysOn = rev >= 0 && Sec.canWriteSystem()
     val accOn = rev >= 0 && TweakAccess.inst != null
+    val admOn = rev >= 0 && LockAdmin.active(ctxM)
     val usageOn = rev >= 0 && Sys.hasUsageAccess(ctxM)
     FoldCard("set_secure", "Mode mandiri (tanpa Shizuku)", if (secOn) "Aktif" else "Belum aktif", defaultOpen = false) {
         Text(if (secOn) "✓ Izin tulis pengaturan sistem: aktif" else "✗ Izin tulis pengaturan sistem: belum", color = if (secOn) Green else Pal.text, fontSize = 13.sp)
         Text(if (sysOn) "✓ Ubah setelan sistem (refresh rate): aktif" else "✗ Ubah setelan sistem (refresh rate): belum", color = if (sysOn) Green else Pal.text, fontSize = 13.sp)
         Text(if (accOn) "✓ Layanan Aksesibilitas: aktif" else "✗ Layanan Aksesibilitas: belum", color = if (accOn) Green else Pal.text, fontSize = 13.sp)
+        Text(if (admOn) "✓ Admin perangkat (kunci layar): aktif" else "✗ Admin perangkat (kunci layar): belum", color = if (admOn) Green else Pal.text, fontSize = 13.sp)
         Text(if (usageOn) "✓ Akses penggunaan: aktif" else "✗ Akses penggunaan: belum", color = if (usageOn) Green else Pal.text, fontSize = 13.sp)
         Hint("Mode mandiri membuat sebagian fitur tetap jalan setelah HP restart tanpa menyalakan Shizuku lagi: profil performa (animasi, refresh rate, hemat daya), profil otomatis, dan blok iklan DNS. Izinnya diberikan sekali dan bertahan setelah restart. Yang tetap butuh Shizuku: tidurkan aplikasi, bersihkan cache, optimasi, nyalakan/matikan data, hemat data sistem, resolusi/DPI.")
         ActionButton("Aktifkan lewat Shizuku", Modifier.fillMaxWidth(), primary = true, enabled = !secOn) {
@@ -476,6 +478,12 @@ private fun AutomationPage(vm: MainVm) {
             }
         }
         Hint("Aksesibilitas hanya dipakai untuk mengunci layar dan membuka panel notifikasi tanpa Shizuku, tidak membaca isi layar. Cari \"Tweak Launcher\" di daftar layanan lalu nyalakan.")
+        ActionButton(if (admOn) "Nonaktifkan Admin perangkat" else "Aktifkan Admin perangkat (kunci layar)", Modifier.fillMaxWidth()) {
+            if (admOn) LockAdmin.remove(ctxM) else LockAdmin.request(ctxM)
+            rev++
+        }
+        Hint("Admin perangkat hanya memakai kebijakan kunci layar (DevicePolicyManager.lockNow, API resmi Android). Tidak membaca layar. Aplikasi baru bisa dihapus setelah izin ini dinonaktifkan. Bila aplikasi bank bermasalah, pilih metode Shizuku atau matikan izin ini.")
+        ChoiceRow("Metode kunci layar (ketuk dua kali)", listOf("auto" to "Otomatis", "admin" to "Admin perangkat", "shizuku" to "Shizuku", "acc" to "Aksesibilitas"), cfg.lockMethod) { cfg.lockMethod = it }
         ActionButton("Periksa ulang", Modifier.fillMaxWidth()) { rev++ }
         if (secMsg.isNotEmpty()) Text(secMsg, color = Pal.sub, fontSize = 12.sp)
     }

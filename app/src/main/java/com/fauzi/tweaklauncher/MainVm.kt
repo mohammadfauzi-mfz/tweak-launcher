@@ -643,7 +643,7 @@ class MainVm(private val app: Application) : AndroidViewModel(app) {
             }
             "cycle" -> cycleProfile()
             "notif" -> runTool(null) { Tweaks.expandNotif() }
-            "lock" -> runTool(null) { Tweaks.lockScreen() }
+            "lock" -> runTool(null) { Tweaks.lockScreen(cfg.lockMethod) }
         }
     }
 

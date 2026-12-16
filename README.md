@@ -87,3 +87,4 @@ Launcher Android untuk tweak performa **tanpa root**, memakai Shizuku. Tampilann
 - Halaman Pasar di Beranda Modern (geser kiri): kalender ekonomi USD (WITA) dan berita Bitcoin/Emas Inggris + Indonesia, cache offline.
 - Jarvis: jawaban bebas lewat Gemini API (kunci sendiri, opsional); perintah pendek tetap lewat kata kunci, kalimat panjang atau tak dikenali ke AI.
 - Jarvis: bila Jawaban AI aktif, semua ucapan langsung ke AI. Halaman Pasar: terjemahan otomatis judul berita Inggris ke Indonesia (opsional).
+- Kunci layar: opsi Admin perangkat (DevicePolicyManager.lockNow) selain Shizuku dan Aksesibilitas, metode bisa dipilih di Mode mandiri.

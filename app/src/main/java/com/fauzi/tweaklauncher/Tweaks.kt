@@ -112,10 +112,22 @@ object Tweaks {
     fun dexoptAll(): TweakResult =
         run("cmd package bg-dexopt-job", "Optimasi aplikasi dijalankan di latar", "Gagal menjalankan optimasi")
 
-    fun lockScreen(): TweakResult {
+    /** method: auto (Shizuku, lalu Admin perangkat, lalu Aksesibilitas), admin, shizuku, atau acc. */
+    fun lockScreen(method: String = "auto"): TweakResult {
+        val c = Sec.ctx
+        val viaAdmin = c != null && LockAdmin.active(c)
+        when (method) {
+            "admin" -> return if (c != null && LockAdmin.lock(c)) TweakResult(true, "Layar dikunci")
+            else TweakResult(false, "Aktifkan Admin perangkat di Setelan > Otomasi > Mode mandiri.")
+            "shizuku" -> return if (ready()) run("input keyevent 223", "Layar dikunci", "Gagal mengunci layar")
+            else TweakResult(false, "Shizuku belum aktif.")
+            "acc" -> return if (TweakAccess.lock()) TweakResult(true, "Layar dikunci")
+            else TweakResult(false, "Nyalakan layanan Aksesibilitas Tweak Launcher.")
+        }
         if (ready()) return run("input keyevent 223", "Layar dikunci", "Gagal mengunci layar")
+        if (viaAdmin && c != null && LockAdmin.lock(c)) return TweakResult(true, "Layar dikunci")
         if (TweakAccess.lock()) return TweakResult(true, "Layar dikunci")
-        return TweakResult(false, "Nyalakan layanan Aksesibilitas Tweak Launcher (Setelan > Otomasi > Mode mandiri) atau jalankan Shizuku.")
+        return TweakResult(false, "Aktifkan Admin perangkat atau Aksesibilitas (Setelan > Otomasi > Mode mandiri) atau jalankan Shizuku.")
     }
 
     fun expandNotif(): TweakResult {

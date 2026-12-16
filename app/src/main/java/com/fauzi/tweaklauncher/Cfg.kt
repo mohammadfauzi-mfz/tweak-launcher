@@ -108,6 +108,7 @@ class Cfg(ctx: Context) {
     var adsCustom by s("adsCustom", "")
     var careFold by s("careFold", "")
     var lockOn by s("lockOn", false)
+    var lockMethod by s("lockMethod", "auto")
     var gameApps by s("gameApps", "")
     var hud by s("hud", false)
     var musicWidget by s("musicWidget", true)
