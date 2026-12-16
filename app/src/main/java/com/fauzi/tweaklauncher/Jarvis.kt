@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
@@ -53,6 +54,7 @@ object Jarvis {
     }
 
     fun stop() {
+        wd?.cancel()
         try {
             sr?.cancel()
             sr?.destroy()
@@ -62,10 +64,12 @@ object Jarvis {
         state = "idle"
     }
 
-    /** Mulai mendengar. Izin mikrofon harus sudah diberikan. */
-    fun listen(ctx0: Context, vm: MainVm) {
+    private var wd: kotlinx.coroutines.Job? = null
+
+    /** Mulai mendengar. Izin mikrofon harus sudah diberikan. [forceOnline]: coba ulang tanpa pengenal on-device (kode 11). */
+    fun listen(ctx0: Context, vm: MainVm, forceOnline: Boolean = false) {
         val ctx = ctx0.applicationContext
-        if (state == "listen") {
+        if (state == "listen" && !forceOnline) {
             stop()
             return
         }
@@ -79,7 +83,7 @@ object Jarvis {
         reply = ""
         alert = ""
         val rec = try {
-            if (Build.VERSION.SDK_INT >= 33 && vm.cfg.jvOffline && SpeechRecognizer.isOnDeviceRecognitionAvailable(ctx))
+            if (!forceOnline && Build.VERSION.SDK_INT >= 33 && vm.cfg.jvOffline && SpeechRecognizer.isOnDeviceRecognitionAvailable(ctx))
                 SpeechRecognizer.createOnDeviceSpeechRecognizer(ctx)
             else SpeechRecognizer.createSpeechRecognizer(ctx)
         } catch (e: Exception) {
@@ -90,6 +94,23 @@ object Jarvis {
             return
         }
         sr = rec
+        var done = false
+        var lastPartial = ""
+        fun finishWith(t: String) {
+            if (done) return
+            done = true
+            wd?.cancel()
+            state = "idle"
+            heard = t
+            if (t.isBlank()) say(ctx, vm, "Saya tidak mendengar apa pun. Coba lagi.")
+            else scope.launch { say(ctx, vm, JarvisBrain.handle(ctx, vm, t)) }
+            try {
+                rec.cancel()
+                rec.destroy()
+            } catch (e: Exception) {
+            }
+            if (sr === rec) sr = null
+        }
         rec.setRecognitionListener(object : RecognitionListener {
             override fun onReadyForSpeech(params: Bundle?) {
                 state = "listen"
@@ -99,10 +120,24 @@ object Jarvis {
             override fun onRmsChanged(rmsdB: Float) {}
             override fun onBufferReceived(buffer: ByteArray?) {}
             override fun onEndOfSpeech() {
-                state = "think"
+                if (!done) state = "think"
             }
 
             override fun onError(error: Int) {
+                if (done) return
+                if (error == 11 && !forceOnline) {
+                    // Layanan on-device terputus: ulangi dengan pengenal biasa.
+                    done = true
+                    wd?.cancel()
+                    scope.launch { listen(ctx, vm, true) }
+                    return
+                }
+                if (lastPartial.isNotBlank() && (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT || error == 11 || error == SpeechRecognizer.ERROR_CLIENT)) {
+                    finishWith(lastPartial)
+                    return
+                }
+                done = true
+                wd?.cancel()
                 state = "idle"
                 val m = when (error) {
                     SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "Saya tidak mendengar apa pun. Coba lagi."
@@ -116,14 +151,27 @@ object Jarvis {
 
             override fun onResults(results: Bundle?) {
                 val t = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
-                state = "idle"
-                heard = t
-                if (t.isBlank()) say(ctx, vm, "Saya tidak mendengar apa pun. Coba lagi.")
-                else scope.launch { say(ctx, vm, JarvisBrain.handle(ctx, vm, t)) }
+                finishWith(t.ifBlank { lastPartial })
             }
 
             override fun onPartialResults(partialResults: Bundle?) {
-                partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.let { heard = it }
+                val p = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: return
+                if (p.isBlank() || done) return
+                lastPartial = p
+                heard = p
+                // Pengenal kadang berhenti tanpa hasil akhir: bila tidak ada kata baru, paksa selesai lalu pakai hasil sementara.
+                wd?.cancel()
+                wd = scope.launch {
+                    delay(2200)
+                    if (!done) {
+                        try {
+                            rec.stopListening()
+                        } catch (e: Exception) {
+                        }
+                        delay(1800)
+                        finishWith(lastPartial)
+                    }
+                }
             }
 
             override fun onEvent(eventType: Int, params: Bundle?) {}
@@ -134,7 +182,7 @@ object Jarvis {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "id-ID")
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
-            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, vm.cfg.jvOffline)
+            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, vm.cfg.jvOffline && !forceOnline)
         }
         state = "listen"
         try {
