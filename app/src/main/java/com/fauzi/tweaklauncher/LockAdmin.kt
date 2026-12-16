@@ -28,16 +28,32 @@ object LockAdmin {
         false
     }
 
-    fun request(ctx: Context) {
-        try {
+    /** Buka layar persetujuan sistem. Mengembalikan pesan bila gagal atau perlu langkah manual. */
+    fun request(ctx: Context): String {
+        val err = try {
             ctx.startActivity(
                 Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
                     .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, comp(ctx))
                     .putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, "Hanya untuk mengunci layar (ketuk dua kali). Tidak membaca layar dan tidak menghapus data.")
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             )
-        } catch (e: Exception) {
+            return "Jika layar persetujuan tidak muncul, pakai tombol \"Aktifkan Admin lewat Shizuku\" atau buka Setelan > Keamanan > Aplikasi admin perangkat."
+        } catch (e: Throwable) {
+            e.javaClass.simpleName + " " + (e.message ?: "").take(60)
         }
+        return try {
+            ctx.startActivity(Intent(android.provider.Settings.ACTION_SECURITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            "Layar persetujuan gagal dibuka ($err). Di Keamanan, cari Aplikasi admin perangkat lalu nyalakan Tweak Launcher."
+        } catch (e: Throwable) {
+            "Gagal membuka pengaturan ($err). Pakai tombol Aktifkan Admin lewat Shizuku."
+        }
+    }
+
+    /** Aktifkan admin lewat shell (Shizuku), tanpa layar persetujuan. */
+    fun activateViaShell(ctx: Context): String {
+        if (Shell.state() != ShizukuState.READY) return "Shizuku belum siap. Jalankan Shizuku dan beri izin dulu."
+        val r = Shell.run("dpm set-active-admin --user 0 ${ctx.packageName}/com.fauzi.tweaklauncher.LockAdminReceiver")
+        return if (active(ctx)) "Admin perangkat aktif." else "Gagal: " + r.second.take(120)
     }
 
     fun remove(ctx: Context) {

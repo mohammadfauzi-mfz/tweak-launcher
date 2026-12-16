@@ -479,8 +479,19 @@ private fun AutomationPage(vm: MainVm) {
         }
         Hint("Aksesibilitas hanya dipakai untuk mengunci layar dan membuka panel notifikasi tanpa Shizuku, tidak membaca isi layar. Cari \"Tweak Launcher\" di daftar layanan lalu nyalakan.")
         ActionButton(if (admOn) "Nonaktifkan Admin perangkat" else "Aktifkan Admin perangkat (kunci layar)", Modifier.fillMaxWidth()) {
-            if (admOn) LockAdmin.remove(ctxM) else LockAdmin.request(ctxM)
+            if (admOn) {
+                LockAdmin.remove(ctxM)
+                secMsg = ""
+            } else {
+                secMsg = LockAdmin.request(ctxM)
+            }
             rev++
+        }
+        if (!admOn) ActionButton("Aktifkan Admin lewat Shizuku", Modifier.fillMaxWidth()) {
+            scopeM.launch {
+                secMsg = withContext(Dispatchers.IO) { LockAdmin.activateViaShell(ctxM) }
+                rev++
+            }
         }
         Hint("Admin perangkat hanya memakai kebijakan kunci layar (DevicePolicyManager.lockNow, API resmi Android). Tidak membaca layar. Aplikasi baru bisa dihapus setelah izin ini dinonaktifkan. Bila aplikasi bank bermasalah, pilih metode Shizuku atau matikan izin ini.")
         ChoiceRow("Metode kunci layar (ketuk dua kali)", listOf("auto" to "Otomatis", "admin" to "Admin perangkat", "shizuku" to "Shizuku", "acc" to "Aksesibilitas"), cfg.lockMethod) { cfg.lockMethod = it }
