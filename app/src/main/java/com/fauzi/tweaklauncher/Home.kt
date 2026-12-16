@@ -50,7 +50,6 @@ fun HomeScreen(vm: MainVm) {
             delay(5000)
         }
     }
-    var page by remember { mutableIntStateOf(0) }
     val scroll = rememberScrollState()
     val canUp = remember { booleanArrayOf(false) }
     val canDown = remember { booleanArrayOf(false) }
@@ -67,17 +66,15 @@ fun HomeScreen(vm: MainVm) {
             }
             .swipes(
                 onStart = { canUp[0] = scroll.canScrollForward; canDown[0] = scroll.canScrollBackward },
-                onEnd = { d, consumed ->
+                onEnd = { d, _ ->
                     if (kotlin.math.abs(d.y) > kotlin.math.abs(d.x) * 1.5f) {
                         if (d.y < -140f && !canUp[0]) vm.runGesture(cfg.gSwipeUp)
                         else if (d.y > 140f && !canDown[0]) vm.runGesture(cfg.gSwipeDown)
-                    } else if (cfg.uiMode == "modern" && cfg.mktOn && !consumed && kotlin.math.abs(d.x) > kotlin.math.abs(d.y) * 1.5f) {
-                        if (d.x < -140f) page = 1 else if (d.x > 140f) page = 0
                     }
                 }
             )
     ) {
-        if (page == 1 && cfg.uiMode == "modern" && cfg.mktOn) Box(Modifier.weight(1f)) { MarketPage(vm) { page = 0 } } else Column(
+        if (vm.homePage == 1 && cfg.uiMode == "modern" && cfg.mktOn) Box(Modifier.weight(1f)) { MarketPage(vm) { vm.homePage = 0 } } else Column(
             Modifier
                 .weight(1f)
                 .verticalScroll(scroll)

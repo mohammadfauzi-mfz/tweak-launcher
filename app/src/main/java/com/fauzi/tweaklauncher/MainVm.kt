@@ -48,6 +48,7 @@ class MainVm(private val app: Application) : AndroidViewModel(app) {
     val cfg = Cfg(app)
 
     var screen by mutableStateOf(Screen.Home)
+    var homePage by mutableIntStateOf(0) // 0 = Beranda, 1 = halaman Pasar (mode Modern)
     var pdaStart by mutableStateOf(false)
     val gameWins = mutableStateListOf<GameWin>()
     var gameZ = 0
