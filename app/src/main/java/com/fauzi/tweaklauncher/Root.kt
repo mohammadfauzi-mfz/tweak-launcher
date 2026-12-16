@@ -69,6 +69,7 @@ fun Root(vm: MainVm) {
         }
     }
 
+    androidx.compose.runtime.LaunchedEffect(vm.screen) { if (vm.screen != Screen.Home) vm.homePage = 0 }
     val wall = Pal.wallpaper
     Box(Modifier.fillMaxSize().background(if (wall) Color.Transparent else Pal.bg)) {
         if (wall) {
@@ -153,7 +154,7 @@ fun NavBar(vm: MainVm) {
             Screen.Drawer to "Aplikasi"
         ).forEach { (s, label) ->
             val mkt = s == Screen.Home && vm.cfg.uiMode == "modern" && vm.cfg.mktOn
-            Pill(if (mkt && vm.homePage == 1) "Pasar" else label, vm.screen == s, Modifier.weight(1f).fillMaxHeight()) {
+            Pill(if (mkt && vm.screen == Screen.Home && vm.homePage == 1) "Pasar" else label, vm.screen == s, Modifier.weight(1f).fillMaxHeight()) {
                 // Ketuk Beranda saat sudah di Beranda (mode Modern): bolak-balik Beranda dan halaman Pasar.
                 if (mkt && vm.screen == Screen.Home) vm.homePage = if (vm.homePage == 0) 1 else 0
                 else { vm.homePage = 0; vm.screen = s }

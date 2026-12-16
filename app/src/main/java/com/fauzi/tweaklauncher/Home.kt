@@ -67,6 +67,7 @@ fun HomeScreen(vm: MainVm) {
             .swipes(
                 onStart = { canUp[0] = scroll.canScrollForward; canDown[0] = scroll.canScrollBackward },
                 onEnd = { d, _ ->
+                    if (vm.homePage == 1) return@swipes // halaman Pasar punya gulir sendiri
                     if (kotlin.math.abs(d.y) > kotlin.math.abs(d.x) * 1.5f) {
                         if (d.y < -140f && !canUp[0]) vm.runGesture(cfg.gSwipeUp)
                         else if (d.y > 140f && !canDown[0]) vm.runGesture(cfg.gSwipeDown)
