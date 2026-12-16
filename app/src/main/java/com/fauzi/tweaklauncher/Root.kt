@@ -87,7 +87,7 @@ fun Root(vm: MainVm) {
                         val tabs = listOf(Screen.Home, Screen.Care, Screen.Drawer)
                         val i = tabs.indexOf(vm.screen)
                         val mkt = vm.screen == Screen.Home && cfg.uiMode == "modern" && cfg.mktOn
-                        if (mkt && !consumed && kotlin.math.abs(d.x) > 120f && kotlin.math.abs(d.x) > kotlin.math.abs(d.y) * 2f && vm.menuApp == null) {
+                        if (mkt && kotlin.math.abs(d.x) > 100f && kotlin.math.abs(d.x) > kotlin.math.abs(d.y) * 1.5f && vm.menuApp == null) {
                             // Beranda Modern punya dua halaman: Beranda dan Pasar. Geser kiri di Pasar lanjut ke Perawatan.
                             if (d.x < 0) { if (vm.homePage == 0) vm.homePage = 1 else { vm.homePage = 0; vm.screen = Screen.Care } }
                             else if (vm.homePage == 1) vm.homePage = 0
@@ -152,8 +152,11 @@ fun NavBar(vm: MainVm) {
             Screen.Care to "Perawatan",
             Screen.Drawer to "Aplikasi"
         ).forEach { (s, label) ->
-            Pill(label, vm.screen == s, Modifier.weight(1f).fillMaxHeight()) {
-                vm.screen = s
+            val mkt = s == Screen.Home && vm.cfg.uiMode == "modern" && vm.cfg.mktOn
+            Pill(if (mkt && vm.homePage == 1) "Pasar" else label, vm.screen == s, Modifier.weight(1f).fillMaxHeight()) {
+                // Ketuk Beranda saat sudah di Beranda (mode Modern): bolak-balik Beranda dan halaman Pasar.
+                if (mkt && vm.screen == Screen.Home) vm.homePage = if (vm.homePage == 0) 1 else 0
+                else { vm.homePage = 0; vm.screen = s }
             }
         }
     }
