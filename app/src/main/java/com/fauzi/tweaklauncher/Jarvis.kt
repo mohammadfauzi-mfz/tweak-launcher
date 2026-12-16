@@ -200,15 +200,13 @@ object JarvisBrain {
 
     private fun has(t: String, vararg w: String) = w.any { t.contains(it) }
 
-    /** Perintah pendek dicoba lewat kata kunci dulu; kalimat panjang atau yang tidak dipahami diteruskan ke AI bila aktif. */
+    /** Bila Jawaban AI aktif, ucapan langsung ke AI; bila tidak, atau AI gagal, memakai perintah kata kunci. */
     suspend fun handle(ctx: Context, vm: MainVm, raw: String): String {
         val ai = vm.cfg.jvAi && vm.cfg.jvKey.isNotBlank()
-        if (ai && norm(raw).split(" ").size > 4) JarvisAi.ask(vm, raw)?.let { return it }
+        // Jawaban AI aktif: semua ucapan langsung ke AI. Kata kunci hanya dipakai bila AI gagal dijangkau.
+        if (ai) JarvisAi.ask(vm, raw)?.let { return it }
         val r = handleLocal(ctx, vm, raw)
-        if (ai && r.startsWith("Maaf, saya belum paham")) {
-            JarvisAi.ask(vm, raw)?.let { return it }
-            if (JarvisAi.err.isNotEmpty()) return "AI tidak bisa dijangkau. ${JarvisAi.err}"
-        }
+        if (ai && r.startsWith("Maaf, saya belum paham") && JarvisAi.err.isNotEmpty()) return "AI tidak bisa dijangkau. ${JarvisAi.err}"
         return r
     }
 

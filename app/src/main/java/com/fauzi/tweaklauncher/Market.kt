@@ -53,7 +53,7 @@ import java.util.Locale
 import java.util.TimeZone
 
 class EcoEv(val time: Long, val title: String, val high: Boolean, val forecast: String, val previous: String)
-class NewsItem(val title: String, val src: String, val link: String, val time: Long, val tag: String)
+class NewsItem(val title: String, val src: String, val link: String, val time: Long, val tag: String, val en: Boolean = false, val tr: String = "")
 
 /** Kalender ekonomi USD (Forex Factory, feed mingguan) dan berita Bitcoin/Emas (Google News RSS, Inggris + Indonesia). */
 object Mkt {
@@ -127,13 +127,13 @@ object Mkt {
 
     // ---------------------------------------------------------------- berita
     private val FEEDS = listOf(
-        "https://news.google.com/rss/search?q=bitcoin&hl=en-US&gl=US&ceid=US:en" to "BTC",
-        "https://news.google.com/rss/search?q=gold+price&hl=en-US&gl=US&ceid=US:en" to "XAU",
-        "https://news.google.com/rss/search?q=bitcoin&hl=id&gl=ID&ceid=ID:id" to "BTC",
-        "https://news.google.com/rss/search?q=harga+emas&hl=id&gl=ID&ceid=ID:id" to "XAU"
+        Triple("https://news.google.com/rss/search?q=bitcoin&hl=en-US&gl=US&ceid=US:en", "BTC", true),
+        Triple("https://news.google.com/rss/search?q=gold+price&hl=en-US&gl=US&ceid=US:en", "XAU", true),
+        Triple("https://news.google.com/rss/search?q=bitcoin&hl=id&gl=ID&ceid=ID:id", "BTC", false),
+        Triple("https://news.google.com/rss/search?q=harga+emas&hl=id&gl=ID&ceid=ID:id", "XAU", false)
     )
 
-    private fun parseRss(xml: String, tag: String): List<NewsItem> {
+    private fun parseRss(xml: String, tag: String, en: Boolean): List<NewsItem> {
         val out = ArrayList<NewsItem>()
         val df = SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss zzz", Locale.US)
         try {
@@ -158,7 +158,7 @@ object Mkt {
                     inItem = false
                     if (s.isNotEmpty() && t.endsWith(" - $s")) t = t.removeSuffix(" - $s")
                     val tm = try { df.parse(d)?.time ?: 0L } catch (e: Exception) { 0L }
-                    if (t.isNotEmpty() && l.isNotEmpty()) out.add(NewsItem(t.trim(), s, l.trim(), tm, tag))
+                    if (t.isNotEmpty() && l.isNotEmpty()) out.add(NewsItem(t.trim(), s, l.trim(), tm, tag, en))
                 }
                 ev = p.next()
             }
@@ -171,9 +171,9 @@ object Mkt {
         val p = prefs(ctx)
         p.edit().putLong("newsTry", System.currentTimeMillis()).apply()
         val all = ArrayList<NewsItem>()
-        for ((u, tag) in FEEDS) {
+        for ((u, tag, en) in FEEDS) {
             val x = http(u) ?: continue
-            all.addAll(parseRss(x, tag).take(15))
+            all.addAll(parseRss(x, tag, en).take(15))
         }
         if (all.isEmpty()) return@withContext false
         val min = System.currentTimeMillis() - 7 * 86_400_000L
@@ -182,20 +182,66 @@ object Mkt {
         val a = JSONArray()
         for (n in list) {
             val o = JSONObject()
-            o.put("ti", n.title); o.put("s", n.src); o.put("l", n.link); o.put("t", n.time); o.put("g", n.tag)
+            o.put("ti", n.title); o.put("s", n.src); o.put("l", n.link); o.put("t", n.time); o.put("g", n.tag); o.put("e", n.en)
             a.put(o)
         }
         p.edit().putString("news", a.toString()).putLong("newsAt", System.currentTimeMillis()).apply()
         true
     }
 
+    private fun trMap(ctx: Context): JSONObject = try {
+        JSONObject(prefs(ctx).getString("tr", "{}") ?: "{}")
+    } catch (e: Exception) {
+        JSONObject()
+    }
+
+    private fun gtx(text: String): String? = try {
+        val u = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=id&dt=t&q=" + URLEncoder.encode(text, "UTF-8")
+        val body = http(u)
+        if (body == null) null else {
+            val a = JSONArray(body).getJSONArray(0)
+            val sb = StringBuilder()
+            for (i in 0 until a.length()) sb.append(a.getJSONArray(i).optString(0))
+            sb.toString().trim().ifEmpty { null }
+        }
+    } catch (e: Exception) {
+        null
+    }
+
+    /** Terjemahkan judul berita Inggris yang belum diterjemahkan (hasil disimpan). True bila ada yang baru. */
+    suspend fun translateNews(ctx: Context): Boolean = withContext(Dispatchers.IO) {
+        val map = trMap(ctx)
+        val todo = loadNews(ctx).filter { it.en && !map.has(it.title) }.take(40)
+        if (todo.isEmpty()) return@withContext false
+        var fails = 0
+        var done = 0
+        for (n in todo) {
+            val t = gtx(n.title)
+            if (t == null) {
+                if (++fails >= 3) break
+                continue
+            }
+            map.put(n.title, t)
+            done++
+        }
+        if (done == 0) return@withContext false
+        if (map.length() > 400) {
+            val keys = map.keys().asSequence().toList()
+            keys.take(map.length() - 400).forEach { map.remove(it) }
+        }
+        prefs(ctx).edit().putString("tr", map.toString()).apply()
+        true
+    }
+
     fun loadNews(ctx: Context): List<NewsItem> {
         val s = prefs(ctx).getString("news", null) ?: return emptyList()
+        val map = trMap(ctx)
         return try {
             val a = JSONArray(s)
             List(a.length()) {
                 val o = a.getJSONObject(it)
-                NewsItem(o.optString("ti"), o.optString("s"), o.optString("l"), o.optLong("t"), o.optString("g"))
+                val ti = o.optString("ti")
+                NewsItem(ti, o.optString("s"), o.optString("l"), o.optLong("t"), o.optString("g"), o.optBoolean("e"), map.optString(ti))
             }
         } catch (e: Exception) {
             emptyList()
@@ -247,6 +293,9 @@ fun MarketPage(vm: MainVm, onBack: () -> Unit) {
         val (e, n) = if (force) true to true else Mkt.due(ctx)
         if (e && Mkt.refreshEco(ctx)) eco.value = Mkt.loadEco(ctx)
         if (n && Mkt.refreshNews(ctx)) news.value = Mkt.loadNews(ctx)
+    }
+    LaunchedEffect(vm.cfg.mktTr, news.value) {
+        if (vm.cfg.mktTr && Mkt.translateNews(ctx)) news.value = Mkt.loadNews(ctx)
     }
     LaunchedEffect(Unit) {
         while (true) {
@@ -333,7 +382,7 @@ fun MarketPage(vm: MainVm, onBack: () -> Unit) {
                 },
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Text(n.title, color = Pal.text, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Text(if (vm.cfg.mktTr && n.tr.isNotEmpty()) n.tr else n.title, color = Pal.text, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 Text(
                     (if (n.tag == "BTC") "BTC" else "EMAS") + (if (n.src.isNotEmpty()) " - ${n.src}" else "") + (if (n.time > 0) " - ${Mkt.ago(n.time)}" else ""),
                     color = Pal.sub, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis

@@ -115,6 +115,7 @@ class Cfg(ctx: Context) {
     var fxSrc by s("fxSrc", "biquote")
     var fxTf by s("fxTf", "1h")
     var mktOn by s("mktOn", true)
+    var mktTr by s("mktTr", true)
     var fxSyms by s("fxSyms", Fx.DEFAULT)
     var hudName by s("hudName", "")
     var jvOn by s("jvOn", true)

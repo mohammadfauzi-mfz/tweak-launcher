@@ -86,3 +86,4 @@ Launcher Android untuk tweak performa **tanpa root**, memakai Shizuku. Tampilann
 - Grafik forex: endpoint Deriv diperbarui ke api.derivws.com (public), pesan galat tampil di baris bila gagal.
 - Halaman Pasar di Beranda Modern (geser kiri): kalender ekonomi USD (WITA) dan berita Bitcoin/Emas Inggris + Indonesia, cache offline.
 - Jarvis: jawaban bebas lewat Gemini API (kunci sendiri, opsional); perintah pendek tetap lewat kata kunci, kalimat panjang atau tak dikenali ke AI.
+- Jarvis: bila Jawaban AI aktif, semua ucapan langsung ke AI. Halaman Pasar: terjemahan otomatis judul berita Inggris ke Indonesia (opsional).
