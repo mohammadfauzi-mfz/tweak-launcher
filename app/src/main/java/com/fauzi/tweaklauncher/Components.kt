@@ -447,7 +447,7 @@ fun AppTile(app: AppItem, modifier: Modifier, vm: MainVm, sleeping: Boolean = fa
     Column(
         modifier
             .then(
-                if (plain) Modifier.clickable { vm.launchApp(app.pkg) }
+                if (plain) Modifier
                 else Modifier.combinedClickable(
                     onClick = { vm.launchApp(app.pkg) },
                     onLongClick = { vm.menuApp = app }
@@ -480,7 +480,7 @@ fun FolderTile(name: String, apps: List<AppItem>, modifier: Modifier, vm: MainVm
     Column(
         modifier
             .then(
-                if (plain) Modifier.clickable { vm.openFolder = name }
+                if (plain) Modifier
                 else Modifier.combinedClickable(onClick = { vm.openFolder = name }, onLongClick = { vm.openFolder = name })
             )
             .padding(vertical = 4.dp),

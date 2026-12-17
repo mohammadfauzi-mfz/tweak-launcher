@@ -1,11 +1,16 @@
 package com.fauzi.tweaklauncher
 
+import kotlinx.coroutines.withTimeoutOrNull
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.foundation.gestures.drag
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -223,40 +228,47 @@ fun AppsGrid(vm: MainVm, fold: Boolean = true) {
                             .zIndex(if (isDrag) 1f else 0f)
                             .onGloballyPositioned { rects[key] = it.boundsInRoot() }
                             .pointerInput(key) {
-                                var moved = 0f
-                                detectDragGesturesAfterLongPress(
-                                    onDragStart = {
-                                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
-                                        dragKey.value = key
-                                        dragOff.value = androidx.compose.ui.geometry.Offset.Zero
-                                        target.value = null
-                                        moved = 0f
-                                    },
-                                    onDrag = { ch, delta ->
-                                        ch.consume()
-                                        dragOff.value = dragOff.value + delta
-                                        moved += kotlin.math.abs(delta.x) + kotlin.math.abs(delta.y)
-                                        val c = rects[key]?.center?.plus(dragOff.value)
-                                        target.value = if (c == null) null else rects.entries.firstOrNull { it.value.contains(c) }?.key
-                                    },
-                                    onDragEnd = {
-                                        val t = target.value
-                                        if (moved < 24f) {
+                                awaitEachGesture {
+                                    val down = awaitFirstDown(requireUnconsumed = false)
+                                    val r = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) { PressEnd(waitForUpOrCancellation()) }
+                                    if (r != null) {
+                                        // Dilepas (atau dibatalkan) sebelum tekan lama: ketukan biasa membuka aplikasi/folder.
+                                        val up = r.up
+                                        if (up != null) {
+                                            up.consume()
                                             when (e) {
-                                                is HomeEntry.A -> vm.menuApp = e.app
+                                                is HomeEntry.A -> vm.launchApp(e.app.pkg)
                                                 is HomeEntry.F -> vm.openFolder = e.name
                                             }
-                                        } else if (t != null && t != key) vm.moveHomeEntry(key, t)
-                                        dragKey.value = null
-                                        target.value = null
-                                        dragOff.value = androidx.compose.ui.geometry.Offset.Zero
-                                    },
-                                    onDragCancel = {
-                                        dragKey.value = null
-                                        target.value = null
-                                        dragOff.value = androidx.compose.ui.geometry.Offset.Zero
+                                        }
+                                        return@awaitEachGesture
                                     }
-                                )
+                                    // Tekan lama: mulai seret.
+                                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                                    dragKey.value = key
+                                    dragOff.value = androidx.compose.ui.geometry.Offset.Zero
+                                    target.value = null
+                                    var moved = 0f
+                                    drag(down.id) { ch ->
+                                        ch.consume()
+                                        val d = ch.positionChange()
+                                        dragOff.value = dragOff.value + d
+                                        moved += kotlin.math.abs(d.x) + kotlin.math.abs(d.y)
+                                        val c = rects[key]?.center?.plus(dragOff.value)
+                                        target.value = if (c == null) null else rects.entries.firstOrNull { it.value.contains(c) }?.key
+                                    }
+                                    val t = target.value
+                                    if (moved < 24f) {
+                                        // Tekan lama tanpa menggeser: buka menu.
+                                        when (e) {
+                                            is HomeEntry.A -> vm.menuApp = e.app
+                                            is HomeEntry.F -> vm.openFolder = e.name
+                                        }
+                                    } else if (t != null && t != key) vm.moveHomeEntry(key, t)
+                                    dragKey.value = null
+                                    target.value = null
+                                    dragOff.value = androidx.compose.ui.geometry.Offset.Zero
+                                }
                             }
                             .graphicsLayer {
                                 if (isDrag) {
@@ -317,3 +329,5 @@ fun Dock(vm: MainVm) {
         }
     }
 }
+
+private class PressEnd(val up: androidx.compose.ui.input.pointer.PointerInputChange?)
