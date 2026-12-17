@@ -218,6 +218,9 @@ private fun AppearancePage(vm: MainVm) {
                     if (Regex("#?[0-9A-Fa-f]{6}").matches(hex)) cfg.accent = if (hex.startsWith("#")) hex else "#$hex"
                 }
             }
+            var picker by remember { mutableStateOf(false) }
+            ActionButton(if (picker) "Tutup pemilih warna" else "Pilih warna (color picker)", Modifier.fillMaxWidth()) { picker = !picker }
+            if (picker) ColorPickerPanel(cfg.accent) { cfg.accent = it; hex = it }
         }
         ChoiceRow(
             "Font",
