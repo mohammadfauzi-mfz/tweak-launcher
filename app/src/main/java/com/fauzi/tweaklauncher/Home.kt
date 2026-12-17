@@ -265,8 +265,8 @@ fun AppsGrid(vm: MainVm, fold: Boolean = true) {
                                         val ev = awaitPointerEvent()
                                         val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
                                         if (!ch.pressed) { ch.consume(); break }
+                                        val d = ch.position - ch.previousPosition
                                         ch.consume()
-                                        val d = ch.positionChange()
                                         dragOff.value = dragOff.value + d
                                         moved += kotlin.math.abs(d.x) + kotlin.math.abs(d.y)
                                         val c = rects[key]?.center?.plus(dragOff.value)
