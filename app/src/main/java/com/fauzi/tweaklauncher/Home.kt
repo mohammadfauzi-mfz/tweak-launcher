@@ -231,7 +231,18 @@ fun AppsGrid(vm: MainVm, fold: Boolean = true) {
                                 awaitEachGesture {
                                     val down = awaitFirstDown(requireUnconsumed = false)
                                     down.consume()
-                                    val r = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) { PressEnd(waitForUpOrCancellation()) }
+                                    val r = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                                        var res: PressEnd? = null
+                                        while (res == null) {
+                                            val ev = awaitPointerEvent()
+                                            val ch = ev.changes.firstOrNull { it.id == down.id }
+                                            res = if (ch == null) PressEnd(null)
+                                            else if (!ch.pressed) PressEnd(ch)
+                                            else if ((ch.position - down.position).getDistance() > viewConfiguration.touchSlop) PressEnd(null)
+                                            else null
+                                        }
+                                        res
+                                    }
                                     if (r != null) {
                                         // Dilepas (atau dibatalkan) sebelum tekan lama: ketukan biasa membuka aplikasi/folder.
                                         val up = r.up
@@ -250,7 +261,10 @@ fun AppsGrid(vm: MainVm, fold: Boolean = true) {
                                     dragOff.value = androidx.compose.ui.geometry.Offset.Zero
                                     target.value = null
                                     var moved = 0f
-                                    drag(down.id) { ch ->
+                                    while (true) {
+                                        val ev = awaitPointerEvent()
+                                        val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+                                        if (!ch.pressed) { ch.consume(); break }
                                         ch.consume()
                                         val d = ch.positionChange()
                                         dragOff.value = dragOff.value + d
