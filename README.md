@@ -89,3 +89,4 @@ Launcher Android untuk tweak performa **tanpa root**, memakai Shizuku. Tampilann
 - Jarvis: bila Jawaban AI aktif, semua ucapan langsung ke AI. Halaman Pasar: terjemahan otomatis judul berita Inggris ke Indonesia (opsional).
 - Kunci layar: opsi Admin perangkat (DevicePolicyManager.lockNow) selain Shizuku dan Aksesibilitas, metode bisa dipilih di Mode mandiri.
 - Gaya ikon "ubin berwarna" (mode Modern): ubin gelap berpendar warna dominan ikon, simbol monokrom/neon satu warna, intensitas dan bentuk bisa diatur.
+- Daftar aplikasi: geser jari di bilah huruf kanan langsung menggulir daftar, dengan gelembung huruf.

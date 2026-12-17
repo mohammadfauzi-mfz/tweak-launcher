@@ -1,6 +1,8 @@
 package com.fauzi.tweaklauncher
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -336,23 +338,55 @@ fun DrawerScreen(vm: MainVm) {
                     }
                 }
                 if (q.isBlank() && list.size > 25) {
+                    val firstIdx = remember(list) {
+                        letters.associateWith { ch -> list.indexOfFirst { (it.label.firstOrNull()?.uppercaseChar() ?: '#') == ch } }
+                    }
+                    val active = remember { androidx.compose.runtime.mutableStateOf<Char?>(null) }
+                    // Gelembung huruf saat jari digeser di bilah huruf.
+                    active.value?.let { ch ->
+                        Box(
+                            Modifier.align(Alignment.Center).size(72.dp).clip(RoundedCornerShape(18.dp)).background(Pal.accent),
+                            contentAlignment = Alignment.Center
+                        ) { Text(ch.toString(), color = Pal.onAccent, fontSize = 34.sp, fontWeight = FontWeight.Bold) }
+                    }
                     Column(
-                        Modifier.align(Alignment.CenterEnd).padding(end = 2.dp),
+                        Modifier
+                            .align(Alignment.CenterEnd)
+                            .padding(end = 2.dp)
+                            .pointerInput(letters, list) {
+                                val rowPx = 15.dp.toPx()
+                                androidx.compose.foundation.gestures.awaitEachGesture {
+                                    var last: Char? = null
+                                    fun pick(y: Float) {
+                                        val ch = letters[(y / rowPx).toInt().coerceIn(0, letters.size - 1)]
+                                        if (ch != last) {
+                                            last = ch
+                                            active.value = ch
+                                            val idx = firstIdx[ch] ?: -1
+                                            if (idx >= 0) scope.launch { listState.scrollToItem(idx) }
+                                        }
+                                    }
+                                    val down = awaitFirstDown()
+                                    down.consume()
+                                    pick(down.position.y)
+                                    while (true) {
+                                        val ch = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                                        if (!ch.pressed) break
+                                        pick(ch.position.y)
+                                        ch.consume()
+                                    }
+                                    active.value = null
+                                }
+                            },
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         letters.forEach { ch ->
                             Text(
                                 ch.toString(),
-                                color = Pal.sub,
+                                color = if (active.value == ch) Pal.accent else Pal.sub,
                                 fontSize = 10.sp,
-                                modifier = Modifier
-                                    .clickable {
-                                        val idx = list.indexOfFirst {
-                                            (it.label.firstOrNull()?.uppercaseChar() ?: '#') == ch
-                                        }
-                                        if (idx >= 0) scope.launch { listState.scrollToItem(idx) }
-                                    }
-                                    .size(width = 22.dp, height = 15.dp)
+                                fontWeight = if (active.value == ch) FontWeight.Bold else FontWeight.Normal,
+                                modifier = Modifier.size(width = 26.dp, height = 15.dp)
                             )
                         }
                     }
