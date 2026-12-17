@@ -388,8 +388,13 @@ fun AppIcon(app: AppItem, size: Dp, modifier: Modifier = Modifier, dim: Boolean 
                     .alpha(if (dim) 0.45f else 1f)
             )
         } else {
-            val neonBmp = if ((cfg.iconNeon && cfg.uiMode == "modern") || (cfg.uiMode == "wp" && cfg.wpLine != "off")) Neon.rememberNeon(app, cfg) else null
-            if (neonBmp != null) Image(
+            val tileBmp = if (cfg.iconTile && cfg.uiMode == "modern") Tile.rememberTile(app, cfg) else null
+            val neonBmp = if (tileBmp == null && (cfg.iconNeon && cfg.uiMode == "modern") || (cfg.uiMode == "wp" && cfg.wpLine != "off"))) Neon.rememberNeon(app, cfg) else null
+            if (tileBmp != null) Image(
+                bitmap = tileBmp,
+                contentDescription = app.label,
+                modifier = Modifier.fillMaxSize().alpha(if (dim) 0.45f else 1f)
+            ) else if (neonBmp != null) Image(
                 bitmap = neonBmp,
                 contentDescription = app.label,
                 modifier = Modifier.fillMaxSize().alpha(if (dim) 0.45f else 1f)

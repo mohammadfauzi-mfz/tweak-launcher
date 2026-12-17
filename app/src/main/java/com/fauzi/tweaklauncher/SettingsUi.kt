@@ -326,6 +326,11 @@ private fun IconsPage(vm: MainVm) {
             vm.apps.take(6).forEach { AppIcon(it, 44.dp, badge = false) }
         }
         IntSlider("Ukuran ikon", " dp", cfg.iconSize, 40, 72) { cfg.iconSize = it }
+        SwitchRow("Ikon ubin berwarna", "Ikon jadi ubin gelap berpendar warna aplikasi dengan simbol satu warna (mode Modern). Simbol dari ikon monokrom aplikasi (Android 13+) atau garis neon. Ikon dari paket tidak diubah. Mengalahkan opsi garis neon.", cfg.iconTile) { cfg.iconTile = it }
+        if (cfg.iconTile) {
+            IntSlider("Warna latar ubin", "%", cfg.tileTint, 5, 50) { cfg.tileTint = it }
+            ChoiceRow("Bentuk ubin", listOf("round" to "Kotak membulat", "circle" to "Lingkaran"), cfg.tileShape) { cfg.tileShape = it }
+        }
         SwitchRow("Ikon garis neon", "Ubah semua ikon asli jadi garis neon berwarna (mode Modern, cocok di tema gelap). Ikon dari paket tidak diubah. Hasil otomatis, ikon yang penuh detail bisa terlihat ramai.", cfg.iconNeon) { cfg.iconNeon = it }
         if (cfg.iconNeon) {
             IntSlider("Tebal garis", "", cfg.neonThick, 1, 3) { cfg.neonThick = it }
