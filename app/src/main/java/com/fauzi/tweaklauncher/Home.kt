@@ -230,6 +230,7 @@ fun AppsGrid(vm: MainVm, fold: Boolean = true) {
                             .pointerInput(key) {
                                 awaitEachGesture {
                                     val down = awaitFirstDown(requireUnconsumed = false)
+                                    down.consume()
                                     val r = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) { PressEnd(waitForUpOrCancellation()) }
                                     if (r != null) {
                                         // Dilepas (atau dibatalkan) sebelum tekan lama: ketukan biasa membuka aplikasi/folder.
