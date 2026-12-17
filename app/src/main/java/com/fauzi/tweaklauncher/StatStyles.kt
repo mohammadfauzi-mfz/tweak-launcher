@@ -1,0 +1,127 @@
+package com.fauzi.tweaklauncher
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
+
+private class StatItem(val label: String, val value: String, val pct: Float, val color: Color)
+
+val STAT_STYLES = listOf(
+    "bar" to "Batang",
+    "ring" to "Cincin",
+    "seg" to "Segmen LED",
+    "big" to "Angka besar",
+    "line" to "Ringkas"
+)
+
+/** Isi kartu Status HP dalam beberapa gaya tampilan. */
+@Composable
+fun StatsBody(st: Stats, style: String) {
+    val items = listOf(
+        StatItem("RAM", st.ramText, st.ramPct, Pal.accent),
+        StatItem("Baterai", "${st.battery}%", st.battery / 100f, Green),
+        StatItem("Suhu", st.tempText, st.tempPct, Orange),
+        StatItem("Penyimpanan", "${(st.storagePct * 100).toInt()}%", st.storagePct, Blue)
+    )
+    val track = Pal.line
+    when (style) {
+        "ring" -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            items.forEach { it ->
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(Modifier.size(68.dp), contentAlignment = Alignment.Center) {
+                        Canvas(Modifier.size(68.dp)) {
+                            val w = 7.dp.toPx()
+                            val d = Size(size.width - w, size.height - w)
+                            val tl = Offset(w / 2, w / 2)
+                            drawArc(track, 0f, 360f, false, tl, d, style = Stroke(w))
+                            drawArc(it.color, -90f, 360f * it.pct.coerceIn(0.02f, 1f), false, tl, d, style = Stroke(w, cap = StrokeCap.Round))
+                        }
+                        Text(it.value, color = Pal.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                    Text(it.label, color = Pal.sub, fontSize = 11.sp)
+                }
+            }
+        }
+        "seg" -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            items.chunked(2).forEach { pair ->
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    pair.forEach { it ->
+                        val on = (it.pct.coerceIn(0f, 1f) * 10).roundToInt()
+                        Column(Modifier.weight(1f)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(it.label, color = Pal.sub, fontSize = 12.sp)
+                                Text(it.value, color = Pal.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                            Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                                repeat(10) { i ->
+                                    Box(
+                                        Modifier.weight(1f).height(10.dp).clip(RoundedCornerShape(2.dp))
+                                            .background(if (i < on) it.color else track)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        "big" -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            items.chunked(2).forEach { pair ->
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    pair.forEach { it ->
+                        Column(
+                            Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(Pal.inset).padding(horizontal = 14.dp, vertical = 12.dp)
+                        ) {
+                            Text(it.value, color = it.color, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                            Text(it.label, color = Pal.sub, fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
+        }
+        "line" -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            items.forEach { it ->
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Box(Modifier.size(7.dp).clip(CircleShape).background(it.color))
+                        Text(it.label, color = Pal.sub, fontSize = 11.sp)
+                    }
+                    Text(it.value, color = Pal.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+        else -> {
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                StatBar("RAM", st.ramText, st.ramPct, Pal.accent, Modifier.weight(1f))
+                StatBar("Baterai", "${st.battery}%", st.battery / 100f, Green, Modifier.weight(1f))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                StatBar("Suhu", st.tempText, st.tempPct, Orange, Modifier.weight(1f))
+                StatBar("Penyimpanan", "${(st.storagePct * 100).toInt()}%", st.storagePct, Blue, Modifier.weight(1f))
+            }
+        }
+    }
+}

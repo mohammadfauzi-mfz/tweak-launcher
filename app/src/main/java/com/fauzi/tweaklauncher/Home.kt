@@ -184,14 +184,7 @@ fun ProfileCard(vm: MainVm) {
 fun StatsCard(vm: MainVm) {
     val st = vm.stats
     FoldCard("home_stats", "Status HP", "RAM ${st.ramText} · Baterai ${st.battery}%") {
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            StatBar("RAM", st.ramText, st.ramPct, Pal.accent, Modifier.weight(1f))
-            StatBar("Baterai", "${st.battery}%", st.battery / 100f, Green, Modifier.weight(1f))
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            StatBar("Suhu", st.tempText, st.tempPct, Orange, Modifier.weight(1f))
-            StatBar("Penyimpanan", "${(st.storagePct * 100).toInt()}%", st.storagePct, Blue, Modifier.weight(1f))
-        }
+        StatsBody(st, vm.cfg.statStyle)
     }
 }
 

@@ -100,6 +100,7 @@ class Cfg(ctx: Context) {
     var sysIconsJson by s("sysIconsJ", "{}")
     var packGray by s("packGray", false)
     var iconNeon by s("iconNeon", false)
+    var statStyle by s("statStyle", "bar")
     var iconTile by s("iconTile", false)
     var tileTint by s("tileTint", 22)
     var tileShape by s("tileShape", "round")
