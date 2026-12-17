@@ -442,13 +442,16 @@ fun AppIcon(app: AppItem, size: Dp, modifier: Modifier = Modifier, dim: Boolean 
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun AppTile(app: AppItem, modifier: Modifier, vm: MainVm, sleeping: Boolean = false) {
+fun AppTile(app: AppItem, modifier: Modifier, vm: MainVm, sleeping: Boolean = false, plain: Boolean = false) {
     val cfg = vm.cfg
     Column(
         modifier
-            .combinedClickable(
-                onClick = { vm.launchApp(app.pkg) },
-                onLongClick = { vm.menuApp = app }
+            .then(
+                if (plain) Modifier.clickable { vm.launchApp(app.pkg) }
+                else Modifier.combinedClickable(
+                    onClick = { vm.launchApp(app.pkg) },
+                    onLongClick = { vm.menuApp = app }
+                )
             )
             .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -470,13 +473,16 @@ fun AppTile(app: AppItem, modifier: Modifier, vm: MainVm, sleeping: Boolean = fa
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun FolderTile(name: String, apps: List<AppItem>, modifier: Modifier, vm: MainVm) {
+fun FolderTile(name: String, apps: List<AppItem>, modifier: Modifier, vm: MainVm, plain: Boolean = false) {
     val cfg = vm.cfg
     val size = cfg.iconSize.dp
     val mini = size * 0.38f
     Column(
         modifier
-            .combinedClickable(onClick = { vm.openFolder = name }, onLongClick = { vm.openFolder = name })
+            .then(
+                if (plain) Modifier.clickable { vm.openFolder = name }
+                else Modifier.combinedClickable(onClick = { vm.openFolder = name }, onLongClick = { vm.openFolder = name })
+            )
             .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {

@@ -332,6 +332,18 @@ class MainVm(private val app: Application) : AndroidViewModel(app) {
         cfg.hiddenCsv = Sys.join(if (pkg in hidden) hidden - pkg else hidden + pkg)
     }
 
+    /** Pindahkan entri Beranda (kunci "app:pkg" atau "folder:nama") ke posisi entri tujuan. */
+    fun moveHomeEntry(fromKey: String, toKey: String) {
+        fun k(x: String) = if (x.startsWith("app:") || x.startsWith("folder:")) x else "app:$x"
+        val l = Sys.list(cfg.pinnedCsv).toMutableList()
+        val fi = l.indexOfFirst { k(it) == fromKey }
+        val ti = l.indexOfFirst { k(it) == toKey }
+        if (fi < 0 || ti < 0 || fi == ti) return
+        val item = l.removeAt(fi)
+        l.add(ti, item)
+        cfg.pinnedCsv = Sys.join(l)
+    }
+
     fun isPinned(pkg: String): Boolean {
         val l = Sys.list(cfg.pinnedCsv)
         return "app:$pkg" in l || pkg in l

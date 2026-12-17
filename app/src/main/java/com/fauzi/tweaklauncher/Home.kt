@@ -1,5 +1,11 @@
 package com.fauzi.tweaklauncher
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -194,14 +200,79 @@ fun AppsGrid(vm: MainVm, fold: Boolean = true) {
     val sl = vm.sleeping
     val (open0, toggle) = rememberFold("home_apps", true)
     val open = open0 || !fold
+    // Tekan lama lalu seret untuk mengubah urutan; tekan lama tanpa menggeser membuka menu.
+    val rects = remember { HashMap<String, androidx.compose.ui.geometry.Rect>() }
+    val dragKey = remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    val dragOff = remember { androidx.compose.runtime.mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+    val target = remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (fold) FoldHeader("Aplikasi", "${vm.homeEntries.size} item", open, toggle)
         if (open) vm.homeEntries.chunked(cols).forEach { row ->
             Row(Modifier.fillMaxWidth()) {
                 row.forEach { e ->
-                    when (e) {
-                        is HomeEntry.A -> AppTile(e.app, Modifier.weight(1f), vm, e.app.pkg in sl)
-                        is HomeEntry.F -> FolderTile(e.name, e.apps, Modifier.weight(1f), vm)
+                    val key = when (e) {
+                        is HomeEntry.A -> "app:" + e.app.pkg
+                        is HomeEntry.F -> "folder:" + e.name
+                    }
+                    val isDrag = dragKey.value == key
+                    val isTarget = dragKey.value != null && !isDrag && target.value == key
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .zIndex(if (isDrag) 1f else 0f)
+                            .onGloballyPositioned { rects[key] = it.boundsInRoot() }
+                            .pointerInput(key) {
+                                var moved = 0f
+                                detectDragGesturesAfterLongPress(
+                                    onDragStart = {
+                                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                                        dragKey.value = key
+                                        dragOff.value = androidx.compose.ui.geometry.Offset.Zero
+                                        target.value = null
+                                        moved = 0f
+                                    },
+                                    onDrag = { ch, delta ->
+                                        ch.consume()
+                                        dragOff.value = dragOff.value + delta
+                                        moved += kotlin.math.abs(delta.x) + kotlin.math.abs(delta.y)
+                                        val c = rects[key]?.center?.plus(dragOff.value)
+                                        target.value = if (c == null) null else rects.entries.firstOrNull { it.value.contains(c) }?.key
+                                    },
+                                    onDragEnd = {
+                                        val t = target.value
+                                        if (moved < 24f) {
+                                            when (e) {
+                                                is HomeEntry.A -> vm.menuApp = e.app
+                                                is HomeEntry.F -> vm.openFolder = e.name
+                                            }
+                                        } else if (t != null && t != key) vm.moveHomeEntry(key, t)
+                                        dragKey.value = null
+                                        target.value = null
+                                        dragOff.value = androidx.compose.ui.geometry.Offset.Zero
+                                    },
+                                    onDragCancel = {
+                                        dragKey.value = null
+                                        target.value = null
+                                        dragOff.value = androidx.compose.ui.geometry.Offset.Zero
+                                    }
+                                )
+                            }
+                            .graphicsLayer {
+                                if (isDrag) {
+                                    translationX = dragOff.value.x
+                                    translationY = dragOff.value.y
+                                    scaleX = 1.12f
+                                    scaleY = 1.12f
+                                    alpha = 0.9f
+                                }
+                            }
+                            .then(if (isTarget) Modifier.border(2.dp, Pal.accent, RoundedCornerShape(14.dp)) else Modifier)
+                    ) {
+                        when (e) {
+                            is HomeEntry.A -> AppTile(e.app, Modifier.fillMaxWidth(), vm, e.app.pkg in sl, plain = true)
+                            is HomeEntry.F -> FolderTile(e.name, e.apps, Modifier.fillMaxWidth(), vm, plain = true)
+                        }
                     }
                 }
                 repeat(cols - row.size) { Spacer(Modifier.weight(1f)) }

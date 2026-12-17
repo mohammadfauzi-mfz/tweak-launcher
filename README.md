@@ -93,3 +93,4 @@ Launcher Android untuk tweak performa **tanpa root**, memakai Shizuku. Tampilann
 - Warna aksen: color picker (kotak kejenuhan/kecerahan dan bilah hue) selain swatch dan kode hex.
 - Ubin Pengaturan Cepat "Aksesibilitas Tweak": satu ketukan menyalakan/mematikan layanan Aksesibilitas (butuh Mode mandiri), warna ubin menunjukkan status.
 - Kartu Status HP: 5 gaya tampilan (batang, cincin, segmen LED, angka besar, ringkas) di Pengaturan > Beranda.
+- Beranda: tekan lama ikon lalu seret untuk mengubah urutan (tanpa menggeser = menu); ikon tujuan diberi bingkai aksen.
