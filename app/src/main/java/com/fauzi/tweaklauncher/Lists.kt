@@ -1,6 +1,7 @@
 package com.fauzi.tweaklauncher
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.background
@@ -355,7 +356,7 @@ fun DrawerScreen(vm: MainVm) {
                             .padding(end = 2.dp)
                             .pointerInput(letters, list) {
                                 val rowPx = 15.dp.toPx()
-                                androidx.compose.foundation.gestures.awaitEachGesture {
+                                awaitEachGesture {
                                     var last: Char? = null
                                     fun pick(y: Float) {
                                         val ch = letters[(y / rowPx).toInt().coerceIn(0, letters.size - 1)]
