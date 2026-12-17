@@ -91,3 +91,4 @@ Launcher Android untuk tweak performa **tanpa root**, memakai Shizuku. Tampilann
 - Gaya ikon "ubin berwarna" (mode Modern): ubin gelap berpendar warna dominan ikon, simbol monokrom/neon satu warna, intensitas dan bentuk bisa diatur.
 - Daftar aplikasi: geser jari di bilah huruf kanan langsung menggulir daftar, dengan gelembung huruf.
 - Warna aksen: color picker (kotak kejenuhan/kecerahan dan bilah hue) selain swatch dan kode hex.
+- Ubin Pengaturan Cepat "Aksesibilitas Tweak": satu ketukan menyalakan/mematikan layanan Aksesibilitas (butuh Mode mandiri), warna ubin menunjukkan status.
