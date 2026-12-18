@@ -138,23 +138,41 @@ fun StatsBody(st: Stats, style: String) {
                 StatHist.add(items.map { it.pct })
                 if (StatHist.data[0].size == 1) StatHist.add(items.map { it.pct })
             }
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Canvas(Modifier.fillMaxWidth().height(72.dp)) {
-                    val sw = 2.dp.toPx()
-                    for (g in 0..2) {
-                        val y = size.height * g / 2f
-                        drawLine(track, Offset(0f, y), Offset(size.width, y), strokeWidth = 1f)
-                    }
-                    items.forEachIndexed { i, it -> drawLineSeries(StatHist.data[i].toList(), it.color, sw) }
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    items.forEach { it ->
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                Box(Modifier.size(7.dp).clip(CircleShape).background(it.color))
-                                Text(it.label, color = Pal.sub, fontSize = 11.sp)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                items.forEachIndexed { i, it ->
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Box(Modifier.size(7.dp).clip(CircleShape).background(it.color))
+                            Text(it.label, color = Pal.sub, fontSize = 11.sp, maxLines = 1)
+                        }
+                        Text(it.value, color = Pal.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        val vals = StatHist.data[i].toList()
+                        val col = it.color
+                        Canvas(Modifier.fillMaxWidth().height(56.dp)) {
+                            if (vals.size < 2) return@Canvas
+                            val mn = vals.min()
+                            val mx = vals.max()
+                            val rng = maxOf(mx - mn, 0.04f)
+                            val mid = (mx + mn) / 2f
+                            val lo = mid - rng / 2f
+                            val pad = size.height * 0.1f
+                            val h = size.height - pad * 2
+                            val dx = size.width / (StatHist.MAX - 1)
+                            val x0 = size.width - dx * (vals.size - 1)
+                            val line = Path()
+                            vals.forEachIndexed { k, v ->
+                                val x = x0 + dx * k
+                                val y = pad + h * (1f - (v - lo) / rng)
+                                if (k == 0) line.moveTo(x, y) else line.lineTo(x, y)
                             }
-                            Text(it.value, color = Pal.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            val area = Path().apply {
+                                addPath(line)
+                                lineTo(size.width, size.height)
+                                lineTo(x0, size.height)
+                                close()
+                            }
+                            drawPath(area, androidx.compose.ui.graphics.Brush.verticalGradient(listOf(col.copy(alpha = 0.45f), col.copy(alpha = 0f)), startY = 0f, endY = size.height))
+                            drawPath(line, col, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
                         }
                     }
                 }
