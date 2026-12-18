@@ -75,7 +75,7 @@ fun StatsBody(st: Stats, style: String) {
         StatItem("RAM", st.ramText, st.ramPct, Pal.accent),
         StatItem("Baterai", "${st.battery}%", st.battery / 100f, Green),
         StatItem("Suhu", st.tempText, st.tempPct, Orange),
-        StatItem("Penyimpanan", "${(st.storagePct * 100).toInt()}%", st.storagePct, Blue)
+        StatItem("Sinyal", st.sigText, st.sigPct, Blue)
     )
     val track = Pal.line
     when (style) {
@@ -196,7 +196,7 @@ fun StatsBody(st: Stats, style: String) {
             }
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 StatBar("Suhu", st.tempText, st.tempPct, Orange, Modifier.weight(1f))
-                StatBar("Penyimpanan", "${(st.storagePct * 100).toInt()}%", st.storagePct, Blue, Modifier.weight(1f))
+                StatBar("Sinyal", st.sigText, st.sigPct, Blue, Modifier.weight(1f))
             }
         }
     }

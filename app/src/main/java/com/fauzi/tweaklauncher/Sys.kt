@@ -24,7 +24,9 @@ data class Stats(
     val tempText: String = "-",
     val tempPct: Float = 0f,
     val storagePct: Float = 0f,
-    val hz: Int = 0
+    val hz: Int = 0,
+    val sigText: String = "-",
+    val sigPct: Float = 0f
 )
 
 object Sys {
@@ -52,7 +54,23 @@ object Sys {
         val total = st.totalBytes.toFloat()
         val storagePct = if (total > 0) 1f - st.availableBytes.toFloat() / total else 0f
 
+        var sigDbm = Int.MIN_VALUE
+        var sigLabel = "Sinyal"
+        try {
+            val cm = ctx.getSystemService(android.net.ConnectivityManager::class.java)
+            val caps = cm.getNetworkCapabilities(cm.activeNetwork)
+            if (caps != null) {
+                sigLabel = if (caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)) "Wi-Fi" else "Seluler"
+                val v = caps.signalStrength
+                if (v != android.net.NetworkCapabilities.SIGNAL_STRENGTH_UNSPECIFIED) sigDbm = v
+            }
+        } catch (e: Exception) {
+        }
+        val sigPct = if (sigDbm == Int.MIN_VALUE) 0f else ((sigDbm + 120) / 70f).coerceIn(0f, 1f)
+
         return Stats(
+            sigText = if (sigDbm == Int.MIN_VALUE) "-" else "$sigDbm dBm",
+            sigPct = sigPct,
             ramText = String.format(loc, "%.1f GB", used / gb),
             ramPct = ramPct,
             battery = battery,
