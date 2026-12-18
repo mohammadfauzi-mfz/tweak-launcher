@@ -34,7 +34,9 @@ data class Palette(
     val onAccent: Color,
     val radius: Dp,
     val dark: Boolean,
-    val wallpaper: Boolean
+    val wallpaper: Boolean,
+    val accent2: Color = accent,
+    val cyber: Boolean = false
 )
 
 fun parseColor(hex: String, fallback: Color = Color(0xFFC6F432)): Color = try {
@@ -109,6 +111,42 @@ fun macPalette() = Palette(
     accent = Color(0xFF000000), onAccent = Color(0xFFFFFFFF), radius = 3.dp, dark = false, wallpaper = false
 )
 
+val CYBER_PALS = listOf(
+    "accent" to "Ikut warna aksen",
+    "classic" to "Klasik (cyan-magenta)",
+    "matrix" to "Matrix (hijau)",
+    "sunset" to "Sunset (oranye-pink)"
+)
+
+private fun hueShift(c: Color, deg: Float, s: Float = 1f, v: Float = 1f): Color {
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(android.graphics.Color.argb(255, (c.red * 255).toInt(), (c.green * 255).toInt(), (c.blue * 255).toInt()), hsv)
+    hsv[0] = (hsv[0] + deg + 360f) % 360f
+    hsv[1] = (hsv[1] * s).coerceIn(0f, 1f)
+    hsv[2] = (hsv[2] * v).coerceIn(0f, 1f)
+    return Color(android.graphics.Color.HSVToColor(hsv))
+}
+
+/** Palet Cyberpunk: latar gelap bernuansa rona utama, garis dan teks neon. Rona utama bisa mengikuti aksen. */
+fun cyberPalette(accentHex: String, preset: String): Palette {
+    val (a, a2) = when (preset) {
+        "classic" -> Color(0xFF00F0FF) to Color(0xFFFF2BD6)
+        "matrix" -> Color(0xFF39FF14) to Color(0xFF00B347)
+        "sunset" -> Color(0xFFFF6B35) to Color(0xFFFF2E93)
+        else -> {
+            val p = parseColor(accentHex)
+            p to hueShift(p, 150f)
+        }
+    }
+    val bg = hueShift(a, 0f, 0.6f, 0.07f)
+    return Palette(
+        bg = bg, card = hueShift(a, 0f, 0.55f, 0.13f).copy(alpha = 0.92f), inset = hueShift(a, 0f, 0.6f, 0.09f),
+        line = a.copy(alpha = 0.55f), text = hueShift(a, 0f, 0.12f, 1f), soft = hueShift(a, 0f, 0.15f, 0.85f), sub = hueShift(a, 0f, 0.3f, 0.65f),
+        accent = a, onAccent = Color(0xFF07040F), radius = 14.dp, dark = true, wallpaper = false,
+        accent2 = a2, cyber = true
+    )
+}
+
 fun iconShape(name: String): Shape = when (name) {
     "circle" -> CircleShape
     "rounded" -> RoundedCornerShape(percent = 24)
@@ -132,9 +170,11 @@ object Pal {
     val accent: Color @androidx.compose.runtime.Composable get() = LocalPal.current.accent
     val onAccent: Color @androidx.compose.runtime.Composable get() = LocalPal.current.onAccent
     val dark: Boolean @androidx.compose.runtime.Composable get() = LocalPal.current.dark
+    val accent2: Color @androidx.compose.runtime.Composable get() = LocalPal.current.accent2
+    val cyber: Boolean @androidx.compose.runtime.Composable get() = LocalPal.current.cyber
     val wallpaper: Boolean @androidx.compose.runtime.Composable get() = LocalPal.current.wallpaper
-    val shape: Shape @androidx.compose.runtime.Composable get() = RoundedCornerShape(LocalPal.current.radius)
-    val pill: Shape @androidx.compose.runtime.Composable get() = when (LocalCfg.current.uiMode) {
+    val shape: Shape @androidx.compose.runtime.Composable get() = if (LocalPal.current.cyber) androidx.compose.foundation.shape.CutCornerShape(topStart = 0.dp, topEnd = 16.dp, bottomEnd = 0.dp, bottomStart = 16.dp) else RoundedCornerShape(LocalPal.current.radius)
+    val pill: Shape @androidx.compose.runtime.Composable get() = if (LocalPal.current.cyber) androidx.compose.foundation.shape.CutCornerShape(8.dp) else when (LocalCfg.current.uiMode) {
         "pda" -> RoundedCornerShape(3.dp)
         "win95", "dos" -> androidx.compose.ui.graphics.RectangleShape
         "mac" -> RoundedCornerShape(6.dp)
@@ -148,8 +188,8 @@ object Pal {
 @Composable
 fun TweakTheme(cfg: Cfg, content: @Composable () -> Unit) {
     val pda = cfg.uiMode == "pda"
-    val pal = if (pda) pdaPalette() else if (cfg.uiMode == "win95") win95Palette().copy(wallpaper = cfg.wp95 == "system") else if (cfg.uiMode == "xp") xpPalette().copy(wallpaper = cfg.wpXp == "system") else if (cfg.uiMode == "dos") dosPalette(cfg.dosColor) else if (cfg.uiMode == "mac") macPalette() else if (cfg.uiMode == "wp") wpPalette(cfg.wpAccent, cfg.wpLight) else if (cfg.uiMode == "sym") symPalette().copy(wallpaper = cfg.wpSym == "system") else if (cfg.hud && cfg.uiMode == "modern") hudPalette() else buildPalette(cfg.theme, cfg.accent, cfg.radius, cfg.cardAlpha, cfg.background == "wallpaper")
-    val ff = if (pda || cfg.uiMode == "dos") FontFamily.Monospace else if (cfg.uiMode == "win95" || cfg.uiMode == "xp" || cfg.uiMode == "mac" || cfg.uiMode == "wp" || cfg.uiMode == "sym") FontFamily.SansSerif else when (cfg.font) {
+    val pal = if (pda) pdaPalette() else if (cfg.uiMode == "win95") win95Palette().copy(wallpaper = cfg.wp95 == "system") else if (cfg.uiMode == "xp") xpPalette().copy(wallpaper = cfg.wpXp == "system") else if (cfg.uiMode == "dos") dosPalette(cfg.dosColor) else if (cfg.uiMode == "mac") macPalette() else if (cfg.uiMode == "wp") wpPalette(cfg.wpAccent, cfg.wpLight) else if (cfg.uiMode == "sym") symPalette().copy(wallpaper = cfg.wpSym == "system") else if (cfg.cyber && cfg.uiMode == "modern") cyberPalette(cfg.accent, cfg.cyberPal) else if (cfg.hud && cfg.uiMode == "modern") hudPalette() else buildPalette(cfg.theme, cfg.accent, cfg.radius, cfg.cardAlpha, cfg.background == "wallpaper")
+    val ff = if (cfg.cyber && cfg.uiMode == "modern") FontFamily.Monospace else if (pda || cfg.uiMode == "dos") FontFamily.Monospace else if (cfg.uiMode == "win95" || cfg.uiMode == "xp" || cfg.uiMode == "mac" || cfg.uiMode == "wp" || cfg.uiMode == "sym") FontFamily.SansSerif else when (cfg.font) {
         "serif" -> FontFamily.Serif
         "mono" -> FontFamily.Monospace
         "cursive" -> FontFamily.Cursive

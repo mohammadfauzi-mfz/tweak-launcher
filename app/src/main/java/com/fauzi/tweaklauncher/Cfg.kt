@@ -115,6 +115,8 @@ class Cfg(ctx: Context) {
     var lockMethod by s("lockMethod", "auto")
     var gameApps by s("gameApps", "")
     var hud by s("hud", false)
+    var cyber by s("cyber", false)
+    var cyberPal by s("cyberPal", "accent")
     var musicWidget by s("musicWidget", true)
     var fxOn by s("fxOn", true)
     var fxSrc by s("fxSrc", "biquote")

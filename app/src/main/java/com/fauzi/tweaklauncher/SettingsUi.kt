@@ -167,6 +167,11 @@ private fun AppearancePage(vm: MainVm) {
     WallpaperCard(vm)
     WpAccentCard(vm)
     if (cfg.uiMode == "modern") {
+        FoldCard("set_cyber", "Tema Cyberpunk", if (cfg.cyber) "Aktif" else "Mati", defaultOpen = false) {
+            SwitchRow("Tema Cyberpunk", "Sudut miring, garis neon, huruf monospace. Menggantikan warna tema bila aktif.", cfg.cyber) { cfg.cyber = it }
+            ChoiceRow("Palet warna", CYBER_PALS, cfg.cyberPal) { cfg.cyberPal = it }
+            Hint("Pilihan \"Ikut warna aksen\" memakai warna di bagian Warna aksen sebagai warna utama, dan menghitung warna pendampingnya otomatis. Ubah aksen lewat color picker.")
+        }
         FoldCard("set_hud", "Jarvis (tampilan HUD)", if (cfg.hud) "Aktif" else "Mati", defaultOpen = false) {
             SwitchRow("Tampilan HUD Jarvis", "Beranda bergaya HUD: cincin jam, indikator, dan status", cfg.hud) { cfg.hud = it }
             Text("Nama panggilan di sapaan (boleh kosong)", color = Pal.sub, fontSize = 12.sp)

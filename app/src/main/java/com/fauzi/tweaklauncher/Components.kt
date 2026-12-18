@@ -91,7 +91,10 @@ fun SCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> 
             .fillMaxWidth()
             .clip(Pal.shape)
             .background(Pal.card)
-            .border(1.dp, Pal.line, Pal.shape)
+            .then(
+                if (Pal.cyber) Modifier.border(1.dp, androidx.compose.ui.graphics.Brush.linearGradient(listOf(Pal.accent, Pal.accent2)), Pal.shape)
+                else Modifier.border(1.dp, Pal.line, Pal.shape)
+            )
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
         content = content

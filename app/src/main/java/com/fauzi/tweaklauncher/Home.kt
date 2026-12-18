@@ -121,7 +121,10 @@ fun ClockBlock(vm: MainVm, now: Long) {
     val big = cfg.clockStyle == "large"
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
         Column {
-            Text(time, color = Pal.text, fontSize = if (big) 60.sp else 34.sp, fontWeight = FontWeight.Light)
+            if (Pal.cyber) Text(
+                time, color = Pal.accent, fontSize = if (big) 60.sp else 34.sp, fontWeight = FontWeight.Bold,
+                style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Pal.accent2, androidx.compose.ui.geometry.Offset(5f, 4f), 0f), letterSpacing = 2.sp)
+            ) else Text(time, color = Pal.text, fontSize = if (big) 60.sp else 34.sp, fontWeight = FontWeight.Light)
             if (cfg.showDate) Text(date, color = Pal.sub, fontSize = 14.sp)
         }
         Row(
