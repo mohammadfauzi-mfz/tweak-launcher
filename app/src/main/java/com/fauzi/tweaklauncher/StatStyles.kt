@@ -26,6 +26,36 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+
+/** Riwayat singkat tiap ukuran (0..1) untuk gaya grafik garis; hidup selama aplikasi berjalan. */
+private object StatHist {
+    const val MAX = 40
+    val data = List(4) { mutableStateListOf<Float>() }
+    fun add(v: List<Float>) {
+        v.forEachIndexed { i, x ->
+            val l = data[i]
+            l.add(x.coerceIn(0f, 1f))
+            while (l.size > MAX) l.removeAt(0)
+        }
+    }
+}
+
+private fun DrawScope.drawLineSeries(vals: List<Float>, color: Color, sw: Float) {
+    if (vals.size < 2) return
+    val p = Path()
+    val dx = size.width / (StatHist.MAX - 1)
+    val x0 = size.width - dx * (vals.size - 1)
+    vals.forEachIndexed { i, v ->
+        val x = x0 + dx * i
+        val y = size.height - v * size.height
+        if (i == 0) p.moveTo(x, y) else p.lineTo(x, y)
+    }
+    drawPath(p, color, style = Stroke(sw, cap = StrokeCap.Round))
+}
 
 private class StatItem(val label: String, val value: String, val pct: Float, val color: Color)
 
@@ -34,7 +64,8 @@ val STAT_STYLES = listOf(
     "ring" to "Cincin",
     "seg" to "Segmen LED",
     "big" to "Angka besar",
-    "line" to "Ringkas"
+    "line" to "Ringkas",
+    "graph" to "Grafik garis"
 )
 
 /** Isi kartu Status HP dalam beberapa gaya tampilan. */
@@ -97,6 +128,33 @@ fun StatsBody(st: Stats, style: String) {
                         ) {
                             Text(it.value, color = it.color, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                             Text(it.label, color = Pal.sub, fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
+        }
+        "graph" -> {
+            LaunchedEffect(st) {
+                StatHist.add(items.map { it.pct })
+                if (StatHist.data[0].size == 1) StatHist.add(items.map { it.pct })
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Canvas(Modifier.fillMaxWidth().height(72.dp)) {
+                    val sw = 2.dp.toPx()
+                    for (g in 0..2) {
+                        val y = size.height * g / 2f
+                        drawLine(track, Offset(0f, y), Offset(size.width, y), strokeWidth = 1f)
+                    }
+                    items.forEachIndexed { i, it -> drawLineSeries(StatHist.data[i].toList(), it.color, sw) }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    items.forEach { it ->
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Box(Modifier.size(7.dp).clip(CircleShape).background(it.color))
+                                Text(it.label, color = Pal.sub, fontSize = 11.sp)
+                            }
+                            Text(it.value, color = Pal.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
