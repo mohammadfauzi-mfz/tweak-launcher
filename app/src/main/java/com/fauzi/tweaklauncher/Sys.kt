@@ -66,6 +66,31 @@ object Sys {
             }
         } catch (e: Exception) {
         }
+        if (sigDbm == Int.MIN_VALUE) {
+            // Cadangan 1: RSSI Wi-Fi
+            try {
+                val wm = ctx.applicationContext.getSystemService(android.net.wifi.WifiManager::class.java)
+                @Suppress("DEPRECATION")
+                val r = wm.connectionInfo?.rssi ?: -127
+                if (r in -126..-1) sigDbm = r
+            } catch (e: Exception) {
+            }
+        }
+        if (sigDbm == Int.MIN_VALUE) {
+            // Cadangan 2: sinyal seluler dari TelephonyManager (dBm, atau level 0-4 bila dBm tidak tersedia)
+            try {
+                val tm = ctx.getSystemService(android.telephony.TelephonyManager::class.java)
+                val ss = tm.signalStrength
+                val cs = ss?.cellSignalStrengths?.firstOrNull()
+                if (cs != null) {
+                    val d = cs.dbm
+                    sigDbm = if (d in -140..-30) d else -120 + cs.level * 17
+                } else if (ss != null) {
+                    sigDbm = -120 + ss.level * 17
+                }
+            } catch (e: Exception) {
+            }
+        }
         val sigPct = if (sigDbm == Int.MIN_VALUE) 0f else ((sigDbm + 120) / 70f).coerceIn(0f, 1f)
 
         return Stats(
