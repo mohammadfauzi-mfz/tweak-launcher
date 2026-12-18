@@ -27,6 +27,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -65,7 +68,8 @@ val STAT_STYLES = listOf(
     "seg" to "Segmen LED",
     "big" to "Angka besar",
     "line" to "Ringkas",
-    "graph" to "Grafik garis"
+    "graph" to "Grafik garis",
+    "gauge" to "Speedometer"
 )
 
 /** Isi kartu Status HP dalam beberapa gaya tampilan. */
@@ -129,6 +133,39 @@ fun StatsBody(st: Stats, style: String) {
                             Text(it.value, color = it.color, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                             Text(it.label, color = Pal.sub, fontSize = 12.sp)
                         }
+                    }
+                }
+            }
+        }
+        "gauge" -> {
+            val txt = Pal.text
+            val zones = listOf(Color(0xFFFF3B30), Color(0xFFFF9F0A), Color(0xFFFFD60A), Color(0xFFA3E635), Color(0xFF34C759))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                items.forEachIndexed { i, it ->
+                    val goodHigh = i == 1 || i == 3
+                    val zc = if (goodHigh) zones else zones.reversed()
+                    val p by animateFloatAsState(it.pct.coerceIn(0f, 1f), tween(700), label = "g$i")
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Canvas(Modifier.fillMaxWidth().height(58.dp)) {
+                            val stroke = size.width * 0.15f
+                            val r = size.width / 2f - stroke / 2f
+                            val c = Offset(size.width / 2f, size.height - stroke * 0.6f)
+                            val seg = 180f / zc.size
+                            val gap = 3f
+                            zc.forEachIndexed { k, col ->
+                                drawArc(col, 180f + k * seg + gap / 2, seg - gap, false,
+                                    Offset(c.x - r, c.y - r), Size(r * 2, r * 2), style = Stroke(stroke))
+                            }
+                            val a = Math.toRadians((180f + 180f * p).toDouble())
+                            val dx = kotlin.math.cos(a).toFloat()
+                            val dy = kotlin.math.sin(a).toFloat()
+                            val tip = Offset(c.x + dx * (r + stroke * 0.25f), c.y + dy * (r + stroke * 0.25f))
+                            drawLine(txt, c, tip, strokeWidth = 2.5.dp.toPx(), cap = StrokeCap.Round)
+                            drawCircle(txt, stroke * 0.38f, c)
+                            drawCircle(track, stroke * 0.16f, c)
+                        }
+                        Text(it.value, color = Pal.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        Text(it.label, color = Pal.sub, fontSize = 11.sp, maxLines = 1)
                     }
                 }
             }
