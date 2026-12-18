@@ -130,14 +130,14 @@ fun ClockBlock(vm: MainVm, now: Long) {
         Row(
             Modifier
                 .height(32.dp)
-                .clip(CircleShape)
+                .clip(Pal.pill)
                 .background(Pal.card)
-                .border(1.dp, Pal.line, CircleShape)
+                .border(1.dp, if (Pal.cyber) Pal.accent else Pal.line, Pal.pill)
                 .padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Box(Modifier.size(8.dp).clip(CircleShape).background(Pal.accent))
+            Box(Modifier.size(8.dp).clip(Pal.pill).background(Pal.accent))
             Text("Mode ${vm.profile.label}", color = Pal.text, fontSize = 13.sp, fontWeight = FontWeight.Medium)
         }
     }

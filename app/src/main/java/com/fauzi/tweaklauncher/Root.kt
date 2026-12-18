@@ -72,6 +72,7 @@ fun Root(vm: MainVm) {
     androidx.compose.runtime.LaunchedEffect(vm.screen) { if (vm.screen != Screen.Home) vm.homePage = 0 }
     val wall = Pal.wallpaper
     Box(Modifier.fillMaxSize().background(if (wall) Color.Transparent else Pal.bg)) {
+        if (Pal.cyber && cfg.cyberFx) CyberBackdrop()
         if (wall) {
             Box(
                 Modifier
@@ -142,9 +143,9 @@ fun NavBar(vm: MainVm) {
             .padding(horizontal = 20.dp, vertical = 12.dp)
             .fillMaxWidth()
             .height(60.dp)
-            .clip(CircleShape)
+            .clip(Pal.pill)
             .background(Pal.card)
-            .border(1.dp, Pal.line, CircleShape)
+            .border(1.dp, if (Pal.cyber) Pal.accent else Pal.line, Pal.pill)
             .padding(8.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {

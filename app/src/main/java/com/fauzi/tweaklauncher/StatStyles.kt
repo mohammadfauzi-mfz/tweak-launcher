@@ -139,7 +139,12 @@ fun StatsBody(st: Stats, style: String) {
         }
         "gauge" -> {
             val txt = Pal.text
-            val zones = listOf(Color(0xFFFF3B30), Color(0xFFFF9F0A), Color(0xFFFFD60A), Color(0xFFA3E635), Color(0xFF34C759))
+            val cy = Pal.cyber
+            val ya = Pal.accent
+            val yb = Pal.accent2
+            val yel = Color(0xFFFCEE0A)
+            val zones = if (cy) listOf(yb, androidx.compose.ui.graphics.lerp(yb, yel, 0.5f), yel, androidx.compose.ui.graphics.lerp(yel, ya, 0.5f), ya)
+            else listOf(Color(0xFFFF3B30), Color(0xFFFF9F0A), Color(0xFFFFD60A), Color(0xFFA3E635), Color(0xFF34C759))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 items.forEachIndexed { i, it ->
                     val goodHigh = i == 1 || i == 3
@@ -153,7 +158,7 @@ fun StatsBody(st: Stats, style: String) {
                             val seg = 180f / zc.size
                             val gap = 3f
                             zc.forEachIndexed { k, col ->
-                                drawArc(col, 180f + k * seg + gap / 2, seg - gap, false,
+                                drawArc(if (cy && (k + 1f) / zc.size > p + 0.2f) col.copy(alpha = 0.3f) else col, 180f + k * seg + gap / 2, seg - gap, false,
                                     Offset(c.x - r, c.y - r), Size(r * 2, r * 2), style = Stroke(stroke))
                             }
                             val a = Math.toRadians((180f + 180f * p).toDouble())

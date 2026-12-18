@@ -116,6 +116,7 @@ class Cfg(ctx: Context) {
     var gameApps by s("gameApps", "")
     var hud by s("hud", false)
     var cyber by s("cyber", false)
+    var cyberFx by s("cyberFx", true)
     var cyberPal by s("cyberPal", "accent")
     var musicWidget by s("musicWidget", true)
     var fxOn by s("fxOn", true)

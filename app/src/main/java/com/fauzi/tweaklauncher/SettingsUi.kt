@@ -169,6 +169,7 @@ private fun AppearancePage(vm: MainVm) {
     if (cfg.uiMode == "modern") {
         FoldCard("set_cyber", "Tema Cyberpunk", if (cfg.cyber) "Aktif" else "Mati", defaultOpen = false) {
             SwitchRow("Tema Cyberpunk", "Sudut miring, garis neon, huruf monospace. Menggantikan warna tema bila aktif.", cfg.cyber) { cfg.cyber = it }
+            SwitchRow("Efek neon", "Grid, pendar warna, scanline, dan glow di kartu serta ikon. Matikan bila boros baterai.", cfg.cyberFx) { cfg.cyberFx = it }
             ChoiceRow("Palet warna", CYBER_PALS, cfg.cyberPal) { cfg.cyberPal = it }
             Hint("Pilihan \"Ikut warna aksen\" memakai warna di bagian Warna aksen sebagai warna utama, dan menghitung warna pendampingnya otomatis. Ubah aksen lewat color picker.")
         }

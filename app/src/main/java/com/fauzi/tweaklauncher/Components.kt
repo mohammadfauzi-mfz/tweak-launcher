@@ -89,6 +89,7 @@ fun SCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> 
     Column(
         modifier
             .fillMaxWidth()
+            .then(if (Pal.cyber && LocalCfg.current.cyberFx) Modifier.neonGlow(Pal.accent, Pal.accent2) else Modifier)
             .clip(Pal.shape)
             .background(Pal.card)
             .then(
@@ -123,7 +124,7 @@ fun FoldHeader(title: String, summary: String, open: Boolean, onToggle: () -> Un
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, color = Pal.text, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+            Text(if (Pal.cyber) cyberTitle(title) else title, color = if (Pal.cyber) Pal.accent else Pal.text, fontSize = 16.sp, fontWeight = FontWeight.Medium)
             if (!open && summary.isNotBlank()) Text(summary, color = Pal.sub, fontSize = 12.sp)
         }
         Spacer(Modifier.size(10.dp))
@@ -378,7 +379,18 @@ fun AppIcon(app: AppItem, size: Dp, modifier: Modifier = Modifier, dim: Boolean 
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val packName = cfg.appIcon(app.pkg)
     val packBmp = if (packName != null) IconPack.get(ctx, packName) else null
+    val cyIcon = Pal.cyber
+    val cyFx = cfg.cyberFx
+    val cc = size * 0.22f
+    val cs = androidx.compose.foundation.shape.CutCornerShape(topStart = 0.dp, topEnd = cc, bottomEnd = 0.dp, bottomStart = cc)
+    val cm = if (cyIcon) {
+        (if (cyFx) Modifier.neonGlow(Pal.accent, Pal.accent2, cc) else Modifier)
+            .clip(cs).background(Pal.card)
+            .border(1.dp, androidx.compose.ui.graphics.Brush.linearGradient(listOf(Pal.accent, Pal.accent2)), cs)
+            .padding(size * 0.1f)
+    } else Modifier
     Box(modifier.size(size)) {
+      Box(Modifier.fillMaxSize().then(cm)) {
         if (packBmp != null) {
             Image(
                 bitmap = packBmp,
@@ -411,6 +423,7 @@ fun AppIcon(app: AppItem, size: Dp, modifier: Modifier = Modifier, dim: Boolean 
                     .clip(shape)
             )
         }
+      }
         if (badge && cfg.badgeOn) {
             val n = Badges.counts[app.pkg] ?: 0
             if (n > 0 && app.pkg !in Sys.list(cfg.badgeOffCsv)) {

@@ -254,7 +254,7 @@ fun FxWidget(vm: MainVm) {
                 Modifier.fillMaxWidth().clickable { if (q != null) detail.value = code },
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(Modifier.size(24.dp).clip(CircleShape).background(ICONS[i % ICONS.size]), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(24.dp).clip(if (Pal.cyber) HexShape else CircleShape).background(ICONS[i % ICONS.size]), contentAlignment = Alignment.Center) {
                     Text(name.take(1), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
                 Spacer(Modifier.width(10.dp))
