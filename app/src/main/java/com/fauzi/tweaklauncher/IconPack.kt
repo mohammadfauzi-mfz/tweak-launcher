@@ -221,7 +221,7 @@ object IconPack {
         return BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
     }
 
-    /** Impor .zip atau .rar berisi PNG, WebP, JPG, atau ICO. Mengembalikan (nama paket, jumlah ikon) atau null jika gagal. */
+    /** Impor .zip, .rar, atau .7z berisi PNG, WebP, JPG, atau ICO. Mengembalikan (nama paket, jumlah ikon) atau null jika gagal. */
     fun importZip(ctx: Context, uri: Uri, fileName: String): Pair<String, Int>? {
         lastError = ""
         val pack = clean(fileName.substringBeforeLast('.', fileName)).take(40)
@@ -256,7 +256,17 @@ object IconPack {
             val head = ByteArray(4)
             val n = ctx.contentResolver.openInputStream(uri)?.use { it.read(head) } ?: return null
             val isRar = n == 4 && head[0] == 0x52.toByte() && head[1] == 0x61.toByte() && head[2] == 0x72.toByte() && head[3] == 0x21.toByte()
-            if (isRar) {
+            val isZip = n == 4 && head[0] == 0x50.toByte() && head[1] == 0x4B.toByte()
+            if (!isRar && !isZip) {
+                // 7z dan format lain yang dikenali 7-Zip (deteksi otomatis lewat isi berkas).
+                try {
+                    Rar7z.extract(ctx, uri, { wantedEntry(it) }, { p, b -> accept(p, b) })
+                } catch (e2: Throwable) {
+                    lastError = "Gagal membaca arsip: " + (e2.message ?: e2.javaClass.simpleName) +
+                        ". Jika berpassword, simpan ulang tanpa password atau pakai ZIP."
+                    throw e2
+                }
+            } else if (isRar) {
                 raw.mkdirs()
                 try {
                     val ins = ctx.contentResolver.openInputStream(uri) ?: return null
@@ -613,9 +623,9 @@ fun ImportPackCard(vm: MainVm) {
     val imgs = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) vm.addIconImages(ctx, target, uris)
     }
-    FoldCard("set_import", "Impor paket ikon (.zip, .rar)", "${packs.size} paket diimpor", defaultOpen = false) {
-        Hint("Pilih berkas .zip atau .rar berisi gambar PNG, WebP, JPG, atau ICO (ukuran terbesar di dalam ICO yang dipakai). RAR4 dan RAR5 didukung; RAR berpassword belum. Paket tampil di galeri ikon dan bisa dipakai tebak otomatis jika nama berkas mirip nama aplikasi.")
-        ActionButton("Impor paket ikon (.zip, .rar)", Modifier.fillMaxWidth(), primary = true) {
+    FoldCard("set_import", "Impor paket ikon (.zip, .rar, .7z)", "${packs.size} paket diimpor", defaultOpen = false) {
+        Hint("Pilih berkas .zip, .rar, atau .7z berisi gambar PNG, WebP, JPG, atau ICO (ukuran terbesar di dalam ICO yang dipakai). RAR4 dan RAR5 didukung; RAR berpassword belum. Paket tampil di galeri ikon dan bisa dipakai tebak otomatis jika nama berkas mirip nama aplikasi.")
+        ActionButton("Impor paket ikon (.zip, .rar, .7z)", Modifier.fillMaxWidth(), primary = true) {
             zip.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream", "*/*"))
         }
         Text("Tambah gambar satuan ke paket", color = Pal.text, fontSize = 14.sp, fontWeight = FontWeight.Medium)
