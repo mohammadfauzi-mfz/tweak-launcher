@@ -185,6 +185,8 @@ class Cfg(ctx: Context) {
     var gSwipeDown by s("gSwipeDown", "notif")
     var gDouble by s("gDouble", "lock")
     var gLong by s("gLong", "settings")
+    var gSwipeLeft by s("gSwipeLeft", "tabnext")
+    var gSwipeRight by s("gSwipeRight", "tabprev")
 
     // ---- Otomasi dan overlay ----
     var autoApp by s("autoApp", false)
@@ -322,6 +324,9 @@ val GESTURE_ACTIONS = listOf(
     "settings" to "Setelan launcher",
     "cycle" to "Ganti profil berikutnya"
 )
+
+/** Pilihan untuk geser kiri dan kanan: ditambah pindah tab. */
+val GESTURE_SIDE = listOf("tabnext" to "Tab berikutnya", "tabprev" to "Tab sebelumnya") + GESTURE_ACTIONS
 
 /** Pilihan isi overlay monitor: kunci -> nama. */
 val OVERLAY_ITEMS = linkedMapOf(

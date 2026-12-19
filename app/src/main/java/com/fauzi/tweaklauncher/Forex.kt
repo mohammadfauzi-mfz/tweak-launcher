@@ -1,5 +1,6 @@
 package com.fauzi.tweaklauncher
 
+import androidx.compose.animation.animateContentSize
 import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -232,15 +233,11 @@ fun FxWidget(vm: MainVm) {
     val stale = loaded.value && data.value.values.any { it != null && !it.live }
     val newest = data.value.values.filterNotNull().maxOfOrNull { it.time } ?: 0L
 
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(Pal.shape)
-            .background(Pal.card)
-            .border(1.dp, Pal.line, Pal.shape)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
+    val (fxOpen, fxToggle) = rememberFold("home_fx", true)
+    val fxSummary = codes.firstOrNull()?.let { c -> data.value[c]?.let { Fx.name(c) + " " + Fx.price(it.price) } } ?: ""
+    SCard(Modifier.animateContentSize()) {
+    FoldHeader("Pasar forex", fxSummary, fxOpen, fxToggle)
+    if (fxOpen) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (stale && newest > 0) {
             val hm = SimpleDateFormat("HH:mm", Locale.US).format(Date(newest))
             Text("Offline - data terakhir $hm", color = Pal.sub, fontSize = 10.sp)
@@ -275,6 +272,7 @@ fun FxWidget(vm: MainVm) {
                 if (q != null) Spark(q.series, col, Modifier.width(76.dp).height(32.dp))
             }
         }
+    }
     }
 
     val dc = detail.value

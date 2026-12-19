@@ -393,6 +393,9 @@ private fun GesturePage(vm: MainVm) {
         )
         ChoiceRow("Geser ke atas", GESTURE_ACTIONS, cfg.gSwipeUp) { cfg.gSwipeUp = it }
         ChoiceRow("Geser ke bawah", GESTURE_ACTIONS, cfg.gSwipeDown) { cfg.gSwipeDown = it }
+        ChoiceRow("Geser ke kiri", GESTURE_SIDE, cfg.gSwipeLeft) { cfg.gSwipeLeft = it }
+        ChoiceRow("Geser ke kanan", GESTURE_SIDE, cfg.gSwipeRight) { cfg.gSwipeRight = it }
+        Hint("Geser kiri dan kanan di Beranda. Tab berikutnya = Perawatan lalu Aplikasi. Kalau arahnya terasa terbalik, tukar pilihan kiri dan kanan. Aksi selain pindah tab hanya berlaku di Beranda; di tab lain geser tetap pindah tab.")
         ChoiceRow("Ketuk dua kali", GESTURE_ACTIONS, cfg.gDouble) { cfg.gDouble = it }
         ChoiceRow("Tahan lama", GESTURE_ACTIONS, cfg.gLong) { cfg.gLong = it }
     }

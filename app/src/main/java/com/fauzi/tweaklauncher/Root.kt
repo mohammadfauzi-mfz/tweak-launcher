@@ -89,12 +89,20 @@ fun Root(vm: MainVm) {
                         val tabs = listOf(Screen.Home, Screen.Care, Screen.Drawer)
                         val i = tabs.indexOf(vm.screen)
                         val mkt = vm.screen == Screen.Home && cfg.uiMode == "modern" && cfg.mktOn
+                        val left = d.x < 0
+                        val act = if (left) cfg.gSwipeLeft else cfg.gSwipeRight
+                        val horiz = kotlin.math.abs(d.x) > 120f && kotlin.math.abs(d.x) > kotlin.math.abs(d.y) * 2f
+                        if (vm.screen == Screen.Home && act != "tabnext" && act != "tabprev") {
+                            if (horiz && !consumed && vm.menuApp == null && act != "none") vm.runGesture(act)
+                            return@swipes
+                        }
+                        val fwd = when (act) { "tabnext" -> true; "tabprev" -> false; else -> left }
                         if (mkt && kotlin.math.abs(d.x) > 100f && kotlin.math.abs(d.x) > kotlin.math.abs(d.y) * 1.5f && vm.menuApp == null) {
                             // Beranda Modern punya dua halaman: Beranda dan Pasar. Geser kiri di Pasar lanjut ke Perawatan.
-                            if (d.x < 0) { if (vm.homePage == 0) vm.homePage = 1 else { vm.homePage = 0; vm.screen = Screen.Care } }
+                            if (fwd) { if (vm.homePage == 0) vm.homePage = 1 else { vm.homePage = 0; vm.screen = Screen.Care } }
                             else if (vm.homePage == 1) vm.homePage = 0
                         } else if (i >= 0 && !consumed && kotlin.math.abs(d.x) > 120f && kotlin.math.abs(d.x) > kotlin.math.abs(d.y) * 2f) {
-                            val n = if (d.x < 0) i + 1 else i - 1
+                            val n = if (fwd) i + 1 else i - 1
                             if (n in tabs.indices && vm.menuApp == null) vm.screen = tabs[n]
                         }
                     }
