@@ -356,18 +356,93 @@ object IconPack {
         cache.remove(name)
     }
 
-    /** Tebak ikon dari nama berkas paket impor: kata nama aplikasi dicocokkan dengan nama berkas. */
+    /** Kata umum (vendor, awalan paket) yang tidak boleh dipakai sebagai kunci tebakan. */
+    private val GENERIC = setOf(
+        "com", "org", "net", "android", "app", "apps", "google", "gms", "mobile", "free", "pro", "lite", "the",
+        "samsung", "miui", "xiaomi", "motorola", "huawei", "oppo", "vivo", "realme", "client", "main", "mi", "co", "id",
+        "microsoft", "facebook", "meta", "system", "service", "services"
+    )
+
+    /** Akhiran nama paket yang namanya tidak mirip label, ke kata kunci ikon. */
+    private val PKG_ALIAS: List<Pair<String, List<String>>> = listOf(
+        "google.android.gm" to listOf("gmail", "mail"),
+        "google.android.apps.docs" to listOf("drive", "docs"),
+        "google.android.apps.bard" to listOf("gemini", "bard"),
+        "google.android.apps.magazines" to listOf("news", "berita"),
+        "google.android.apps.dynamite" to listOf("chat"),
+        "google.android.apps.nbu.files" to listOf("files"),
+        "google.android.apps.kids.familylink" to listOf("familylink", "family"),
+        "google.android.googlequicksearchbox" to listOf("google", "search"),
+        "google.android.apps.subscriptions.red" to listOf("googleone", "one"),
+        "android.vending" to listOf("playstore", "play", "store"),
+        "google.android.apps.photos" to listOf("photos", "foto", "gallery"),
+        "google.android.apps.maps" to listOf("maps", "map"),
+        "google.android.youtube" to listOf("youtube"),
+        "google.android.apps.tachyon" to listOf("meet", "duo"),
+        "google.android.apps.messaging" to listOf("messages", "message", "sms"),
+        "google.android.dialer" to listOf("phone", "dialer"),
+        "google.android.contacts" to listOf("contacts", "contact"),
+        "google.android.calendar" to listOf("calendar"),
+        "google.android.deskclock" to listOf("clock"),
+        "google.android.apps.translate" to listOf("translate"),
+        "google.android.keep" to listOf("keep", "notes"),
+        "google.android.apps.authenticator2" to listOf("authenticator"),
+        "google.android.apps.walletnfcrel" to listOf("wallet", "pay"),
+        "android.chrome" to listOf("chrome", "browser"),
+        "android.camera" to listOf("camera", "kamera"),
+        "android.settings" to listOf("settings", "setelan"),
+        "android.calculator2" to listOf("calculator", "kalkulator")
+    )
+
+    private fun norm(t: String) = t.lowercase().replace(Regex("[^a-z0-9]"), "")
+
+    private fun lev(a: String, b: String): Int {
+        var prev = IntArray(b.length + 1) { it }
+        for (i in 1..a.length) {
+            val cur = IntArray(b.length + 1)
+            cur[0] = i
+            for (j in 1..b.length) {
+                cur[j] = minOf(cur[j - 1] + 1, prev[j] + 1, prev[j - 1] + if (a[i - 1] == b[j - 1]) 0 else 1)
+            }
+            prev = cur
+        }
+        return prev[b.length]
+    }
+
+    /** Cocokkan satu kunci ke daftar nama ikon: persis, awalan, mengandung, lalu mirip (typo kecil). */
+    private fun matchKey(key: String, flat: List<Pair<String, String>>): String? {
+        if (key.length < 3) return null
+        flat.firstOrNull { it.second == key }?.let { return it.first }
+        if (key.length >= 4) {
+            flat.filter { it.second.startsWith(key) || (it.second.length >= 4 && key.startsWith(it.second)) }
+                .minByOrNull { kotlin.math.abs(it.second.length - key.length) }?.let { return it.first }
+            flat.filter { it.second.contains(key) }.minByOrNull { it.second.length }?.let { return it.first }
+        }
+        if (key.length >= 5) {
+            val tol = if (key.length >= 9) 2 else 1
+            flat.filter { kotlin.math.abs(it.second.length - key.length) <= tol && lev(it.second, key) <= tol }
+                .minByOrNull { lev(it.second, key) }?.let { return it.first }
+        }
+        return null
+    }
+
+    /**
+     * Tebak ikon dari nama berkas paket impor. Urutan kunci: alias paket, seluruh label, kata-kata label,
+     * lalu segmen nama paket. Kata umum seperti "google" atau "android" tidak dipakai, supaya semua
+     * aplikasi Google tidak mendapat ikon yang sama.
+     */
     fun guessIn(label: String, pkg: String, names: List<String>): String? {
-        val words = (label.lowercase().split(Regex("[^a-z0-9]+")) + pkg.lowercase().split('.'))
-            .filter { it.length >= 3 && it != "com" && it != "android" && it != "app" }
-        if (words.isEmpty()) return null
-        val flat = names.map { it to it.substringAfter('/').lowercase() }
-        for (w in words) {
-            flat.firstOrNull { it.second == w }?.let { return it.first }
-        }
-        for (w in words) {
-            flat.firstOrNull { it.second.contains(w) }?.let { return it.first }
-        }
+        if (names.isEmpty()) return null
+        val flat = names.map { it to norm(it.substringAfter('/').substringBeforeLast('.')) }.filter { it.second.isNotEmpty() }
+        val keys = ArrayList<String>()
+        val p = pkg.lowercase()
+        PKG_ALIAS.firstOrNull { p.endsWith(it.first) }?.let { keys.addAll(it.second) }
+        val whole = norm(label)
+        if (whole.isNotEmpty()) keys.add(whole)
+        val lw = label.lowercase().split(Regex("[^a-z0-9]+")).filter { it.length >= 3 && it !in GENERIC }
+        keys.addAll(lw)
+        keys.addAll(p.split('.').reversed().map { norm(it) }.filter { it.length >= 3 && it !in GENERIC })
+        for (k in keys.distinct()) matchKey(k, flat)?.let { return it }
         return null
     }
 

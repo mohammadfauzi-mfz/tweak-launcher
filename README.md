@@ -95,3 +95,4 @@ Launcher Android untuk tweak performa **tanpa root**, memakai Shizuku. Tampilann
 - Kartu Status HP: 5 gaya tampilan (batang, cincin, segmen LED, angka besar, ringkas) di Pengaturan > Beranda.
 - Beranda: tekan lama ikon lalu seret untuk mengubah urutan (tanpa menggeser = menu); ikon tujuan diberi bingkai aksen.
 - Impor paket ikon kini mendukung .7z (dan arsip lain yang dikenali 7-Zip), selain .zip dan .rar.
+- Tebak ikon dari paket impor lebih cerdas: alias paket, seluruh label, kata umum (google, android) diabaikan, dan cocok mirip untuk typo kecil.
