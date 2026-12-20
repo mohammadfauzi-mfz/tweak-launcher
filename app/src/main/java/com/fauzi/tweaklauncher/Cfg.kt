@@ -294,6 +294,8 @@ object Layout {
         "clock" to "Jam dan tanggal",
         "profile" to "Kartu profil",
         "stats" to "Statistik",
+        "fx" to "Grafik forex",
+        "music" to "Pemutar musik",
         "apps" to "Aplikasi",
         "widgets" to "Widget"
     )
@@ -306,7 +308,11 @@ object Layout {
             if (k in NAMES && out.none { it.first == k }) out.add(Pair(k, on))
         }
         NAMES.keys.forEach { k ->
-            if (out.none { it.first == k }) out.add(Pair(k, true))
+            if (out.none { it.first == k }) {
+                // Bagian baru (forex, musik) muncul tepat di atas Aplikasi, seperti posisi sebelumnya.
+                val at = if (k == "fx" || k == "music") out.indexOfFirst { it.first == "apps" } else -1
+                if (at >= 0) out.add(at, Pair(k, true)) else out.add(Pair(k, true))
+            }
         }
         return out
     }
