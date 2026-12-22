@@ -125,7 +125,7 @@ fun SessionCard() {
                         Modifier
                             .offset(x = labelW + chartW * nowFrac - 1.dp)
                             .width(2.dp)
-                            .height(4 * 20.dp + 3 * 6.dp)
+                            .height(98.dp)
                             .background(Pal.accent)
                     )
                 }
