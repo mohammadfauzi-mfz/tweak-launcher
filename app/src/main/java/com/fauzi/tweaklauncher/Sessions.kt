@@ -91,6 +91,32 @@ private fun hotSegments(now: Long): List<Pair<Float, Float>> {
     return out
 }
 
+/** Semua kejadian buka (true) dan tutup (false) sesi di sekitar sekarang, dalam waktu epoch. */
+private fun sessionEvents(now: Long, backDays: Long, fwdDays: Long): List<Triple<String, Boolean, Long>> {
+    val day = Instant.ofEpochMilli(now).atZone(WITA).toLocalDate()
+    val out = ArrayList<Triple<String, Boolean, Long>>()
+    for (s in SESSIONS) {
+        val cz = ZoneId.of(s.zone)
+        for (off in -backDays..fwdDays) {
+            val base = day.plusDays(off)
+            out.add(Triple(s.name, true, base.atTime(s.open, 0).atZone(cz).toInstant().toEpochMilli()))
+            out.add(Triple(s.name, false, base.atTime(s.close, 0).atZone(cz).toInstant().toEpochMilli()))
+        }
+    }
+    return out
+}
+
+/** Waktu buka sesi London dan New York yang akan datang (untuk pengingat). */
+fun sessionOpens(now: Long, days: Int): List<Pair<String, Long>> =
+    sessionEvents(now, 0, days.toLong())
+        .filter { it.second && it.third > now && (it.first == "London" || it.first == "New York") }
+        .map { it.first to it.third }.sortedBy { it.second }
+
+private fun leftText(ms: Long): String {
+    val m = (ms / 60_000L).coerceAtLeast(0)
+    return if (m < 60) "$m mnt" else if (m % 60 == 0L) "${m / 60} j" else "${m / 60} j ${m % 60} mnt"
+}
+
 private fun isOpen(s: Sess, now: Long): Boolean {
     val cz = ZoneId.of(s.zone)
     val local = Instant.ofEpochMilli(now).atZone(cz)
@@ -107,6 +133,7 @@ fun SessionCard() {
             delay(30_000)
         }
     }
+    val nextEv = sessionEvents(now, 0, 2).filter { it.third > now }.sortedBy { it.third }.take(2)
     val active = SESSIONS.filter { isOpen(it, now) }.joinToString(", ") { it.name }.ifEmpty { "sepi" }
     FoldCard("mkt_sess", "Sesi trading XAUUSD (WITA)", "Aktif: $active", defaultOpen = true) {
         val labelW = 62.dp
@@ -170,6 +197,12 @@ fun SessionCard() {
                             .width(2.dp)
                             .height(98.dp)
                             .background(Pal.accent)
+                    )
+                }
+                nextEv.forEach { (name, isOpenEv, t) ->
+                    Text(
+                        "$name " + (if (isOpenEv) "buka" else "tutup") + " " + leftText(t - now) + " lagi",
+                        color = Pal.text, fontSize = 12.sp
                     )
                 }
                 Text(

@@ -123,6 +123,8 @@ class Cfg(ctx: Context) {
     var fxSrc by s("fxSrc", "biquote")
     var fxTf by s("fxTf", "1h")
     var mktOn by s("mktOn", true)
+    var ecoAlert by s("ecoAlert", false)
+    var sessAlert by s("sessAlert", false)
     var mktTr by s("mktTr", true)
     var fxSyms by s("fxSyms", Fx.DEFAULT)
     var hudName by s("hudName", "")

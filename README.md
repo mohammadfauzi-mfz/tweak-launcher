@@ -102,3 +102,6 @@ Launcher Android untuk tweak performa **tanpa root**, memakai Shizuku. Tampilann
 - Sesi trading: arsiran pada jam yang biasanya volatil (London buka, tumpang tindih London dan New York).
 - Berita Pasar: tambah sumber Bloomberg Technoz (Bitcoin dan emas).
 - Urutan halaman: Pasar, Beranda, Perawatan, Aplikasi (Pasar di kiri Beranda), dengan transisi geser halus.
+- Pengingat pasar: notifikasi 15 menit sebelum berita USD berdampak tinggi dan 10 menit sebelum sesi London dan New York buka (opsional).
+- Kartu sesi trading menampilkan hitung mundur buka dan tutup sesi berikutnya.
+- Tema tambahan: Retro Terminal, Kertas, dan preset Cyberpunk Es, Darah, Emas; tema bisa dibagikan dan dimuat sebagai berkas.

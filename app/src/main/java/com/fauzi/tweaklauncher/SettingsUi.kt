@@ -200,8 +200,16 @@ private fun AppearancePage(vm: MainVm) {
             ""
         ) { applyPreset(cfg, it) }
     }
+    val themeLoadL = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) vm.importFrom(uri)
+    }
+    FoldCard("set_themefile", "Bagikan atau muat tema", defaultOpen = false) {
+        Hint("Tema berisi warna, mode tema, aksen, gaya ikon, dan pengaturan Cyberpunk. Kirim berkasnya lewat WhatsApp atau lainnya, lalu muat di HP lain.")
+        ActionButton("Bagikan tema saya (berkas)", Modifier.fillMaxWidth(), primary = true) { vm.shareTheme() }
+        ActionButton("Muat tema dari berkas", Modifier.fillMaxWidth()) { themeLoadL.launch(arrayOf("application/json", "text/plain", "*/*")) }
+    }
     FoldCard("set_color", "Warna dan font", "Aksen ${cfg.accent}", defaultOpen = false) {
-        ChoiceRow("Mode tema", listOf("amoled" to "AMOLED", "dark" to "Gelap", "light" to "Terang"), cfg.theme) { cfg.theme = it }
+        ChoiceRow("Mode tema", listOf("amoled" to "AMOLED", "dark" to "Gelap", "light" to "Terang", "terminal" to "Retro Terminal", "paper" to "Kertas"), cfg.theme) { cfg.theme = it }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Warna aksen", color = Pal.text, fontSize = 15.sp, fontWeight = FontWeight.Medium)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -254,6 +262,9 @@ private fun HomePage(vm: MainVm) {
     ChoiceRow("Gaya kartu Status HP", STAT_STYLES, cfg.statStyle) { cfg.statStyle = it }
     SwitchRow("Grafik forex di Beranda", "Kartu harga dan grafik mini (emas, BTC, forex, dan lainnya) di atas kolom aplikasi (mode Modern). Butuh internet; data terakhir disimpan untuk saat offline.", cfg.fxOn) { cfg.fxOn = it }
     SwitchRow("Halaman Pasar (geser kanan)", "Geser Beranda ke kanan (mode Modern) untuk kalender ekonomi USD dan berita Bitcoin/Emas. Butuh internet; data terakhir disimpan.", cfg.mktOn) { cfg.mktOn = it }
+    val alertCtx = androidx.compose.ui.platform.LocalContext.current
+    SwitchRow("Pengingat berita USD berdampak tinggi", "Notifikasi 15 menit sebelum rilis berita USD berdampak tinggi (NFP, CPI, FOMC, dan sejenisnya). Butuh izin notifikasi; jadwal diperbarui tiap launcher dibuka.", cfg.ecoAlert) { cfg.ecoAlert = it; Alerts.reschedule(alertCtx) }
+    SwitchRow("Pengingat sesi London dan New York", "Notifikasi 10 menit sebelum sesi London dan New York buka.", cfg.sessAlert) { cfg.sessAlert = it; Alerts.reschedule(alertCtx) }
     SwitchRow("Terjemahkan berita ke Indonesia", "Judul berita berbahasa Inggris diterjemahkan otomatis (Google Translate, butuh internet, hasil disimpan).", cfg.mktTr) { cfg.mktTr = it }
     if (cfg.fxOn) {
         ChoiceRow("Sumber data forex", listOf("biquote" to "Biquote", "deriv" to "Deriv"), cfg.fxSrc) { cfg.fxSrc = it }

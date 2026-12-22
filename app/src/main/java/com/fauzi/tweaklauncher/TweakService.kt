@@ -327,6 +327,7 @@ class BootReceiver : BroadcastReceiver() {
             if (cfg.lockOn) {
                 ContextCompat.startForegroundService(context, Intent(context, LockService::class.java))
             }
+            if (cfg.ecoAlert || cfg.sessAlert) Alerts.reschedule(context)
         } catch (e: Exception) {
         }
     }

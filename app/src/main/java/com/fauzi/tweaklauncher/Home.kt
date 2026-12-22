@@ -62,6 +62,11 @@ fun HomeScreen(vm: MainVm) {
             delay(5000)
         }
     }
+    val hctx = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(cfg.ecoAlert, cfg.sessAlert) {
+        if (cfg.ecoAlert && Mkt.due(hctx).first) Mkt.refreshEco(hctx)
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Alerts.reschedule(hctx) }
+    }
     val scroll = rememberScrollState()
     val canUp = remember { booleanArrayOf(false) }
     val canDown = remember { booleanArrayOf(false) }

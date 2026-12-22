@@ -56,6 +56,16 @@ fun buildPalette(theme: String, accentHex: String, radius: Int, cardAlpha: Int, 
             line = Color(0xFFDCE0E8), text = Color(0xFF12141A), soft = Color(0xFF3A4150), sub = Color(0xFF5C6577),
             accent = a, onAccent = onA, radius = r, dark = false, wallpaper = wallpaper
         )
+        "terminal" -> Palette(
+            bg = Color(0xFF000000), card = Color(0xFF040A05).copy(alpha = alpha), inset = Color(0xFF000000),
+            line = Color(0xFF1F6B31), text = Color(0xFF33FF66), soft = Color(0xFF2BD65A), sub = Color(0xFF1E9E43),
+            accent = Color(0xFF33FF66), onAccent = Color(0xFF000000), radius = 4.dp, dark = true, wallpaper = wallpaper
+        )
+        "paper" -> Palette(
+            bg = Color(0xFFF3EBDD), card = Color(0xFFFBF6EA).copy(alpha = alpha), inset = Color(0xFFEFE5D2),
+            line = Color(0xFFD8CBB0), text = Color(0xFF2B2118), soft = Color(0xFF4A3B2C), sub = Color(0xFF7A6A55),
+            accent = a, onAccent = onA, radius = r, dark = false, wallpaper = wallpaper
+        )
         "dark" -> Palette(
             bg = Color(0xFF14161B), card = Color(0xFF1F222A).copy(alpha = alpha), inset = Color(0xFF171A20),
             line = Color(0xFF2E323C), text = Color(0xFFF2F4F8), soft = Color(0xFFC7CDD8), sub = Color(0xFF9AA3B2),
@@ -115,7 +125,10 @@ val CYBER_PALS = listOf(
     "accent" to "Ikut warna aksen",
     "classic" to "Klasik (cyan-magenta)",
     "matrix" to "Matrix (hijau)",
-    "sunset" to "Sunset (oranye-pink)"
+    "sunset" to "Sunset (oranye-pink)",
+    "ice" to "Es (biru-ungu)",
+    "blood" to "Darah (merah-oranye)",
+    "gold" to "Emas (kuning-oranye)"
 )
 
 private fun hueShift(c: Color, deg: Float, s: Float = 1f, v: Float = 1f): Color {
@@ -133,6 +146,9 @@ fun cyberPalette(accentHex: String, preset: String): Palette {
         "classic" -> Color(0xFF00F0FF) to Color(0xFFFF2BD6)
         "matrix" -> Color(0xFF39FF14) to Color(0xFF00B347)
         "sunset" -> Color(0xFFFF6B35) to Color(0xFFFF2E93)
+        "ice" -> Color(0xFF00C8FF) to Color(0xFF7A5CFF)
+        "blood" -> Color(0xFFFF1744) to Color(0xFFFF8A00)
+        "gold" -> Color(0xFFFFC400) to Color(0xFFFF6D00)
         else -> {
             val p = parseColor(accentHex)
             p to hueShift(p, 150f)
@@ -189,7 +205,7 @@ object Pal {
 fun TweakTheme(cfg: Cfg, content: @Composable () -> Unit) {
     val pda = cfg.uiMode == "pda"
     val pal = if (pda) pdaPalette() else if (cfg.uiMode == "win95") win95Palette().copy(wallpaper = cfg.wp95 == "system") else if (cfg.uiMode == "xp") xpPalette().copy(wallpaper = cfg.wpXp == "system") else if (cfg.uiMode == "dos") dosPalette(cfg.dosColor) else if (cfg.uiMode == "mac") macPalette() else if (cfg.uiMode == "wp") wpPalette(cfg.wpAccent, cfg.wpLight) else if (cfg.uiMode == "sym") symPalette().copy(wallpaper = cfg.wpSym == "system") else if (cfg.cyber && cfg.uiMode == "modern") cyberPalette(cfg.accent, cfg.cyberPal) else if (cfg.hud && cfg.uiMode == "modern") hudPalette() else buildPalette(cfg.theme, cfg.accent, cfg.radius, cfg.cardAlpha, cfg.background == "wallpaper")
-    val ff = if (cfg.cyber && cfg.uiMode == "modern") FontFamily.Monospace else if (pda || cfg.uiMode == "dos") FontFamily.Monospace else if (cfg.uiMode == "win95" || cfg.uiMode == "xp" || cfg.uiMode == "mac" || cfg.uiMode == "wp" || cfg.uiMode == "sym") FontFamily.SansSerif else when (cfg.font) {
+    val ff = if (cfg.cyber && cfg.uiMode == "modern") FontFamily.Monospace else if (cfg.uiMode == "modern" && cfg.theme == "terminal") FontFamily.Monospace else if (cfg.uiMode == "modern" && cfg.theme == "paper") FontFamily.Serif else if (pda || cfg.uiMode == "dos") FontFamily.Monospace else if (cfg.uiMode == "win95" || cfg.uiMode == "xp" || cfg.uiMode == "mac" || cfg.uiMode == "wp" || cfg.uiMode == "sym") FontFamily.SansSerif else when (cfg.font) {
         "serif" -> FontFamily.Serif
         "mono" -> FontFamily.Monospace
         "cursive" -> FontFamily.Cursive

@@ -8,10 +8,17 @@ import org.json.JSONObject
 object Backup {
     private val skip = setOf("applied", "lastUpdateCheck", "askedNotif", "jvKey")
 
-    fun export(sp: SharedPreferences): String {
+    /** Kunci pengaturan tampilan yang ikut saat tema dibagikan sebagai berkas. */
+    val THEME_KEYS = setOf(
+        "theme", "accent", "radius", "cardAlpha", "font", "iconShape", "statStyle", "iconTile", "tileTint", "tileShape",
+        "neonThick", "neonGlow", "neonColor", "cyber", "cyberFx", "cyberPal", "dim"
+    )
+
+    fun export(sp: SharedPreferences, only: Set<String>? = null): String {
         val root = JSONObject()
         for ((k, v) in sp.all) {
             if (k in skip) continue
+            if (only != null && k !in only) continue
             val e = JSONObject()
             when (v) {
                 is Boolean -> e.put("t", "b").put("v", v)

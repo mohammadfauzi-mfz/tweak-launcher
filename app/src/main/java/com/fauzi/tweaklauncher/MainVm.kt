@@ -844,6 +844,23 @@ class MainVm(private val app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Bagikan tampilan (warna, tema, gaya) sebagai berkas JSON lewat menu bagikan. */
+    fun shareTheme() {
+        try {
+            val dir = java.io.File(app.cacheDir, "updates").apply { mkdirs() }
+            val f = java.io.File(dir, "tema-tweak-launcher.json")
+            f.writeText(Backup.export(cfg.sp, Backup.THEME_KEYS))
+            val uri = androidx.core.content.FileProvider.getUriForFile(app, app.packageName + ".files", f)
+            val i = android.content.Intent(android.content.Intent.ACTION_SEND)
+                .setType("application/json")
+                .putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            app.startActivity(android.content.Intent.createChooser(i, "Bagikan tema").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (e: Exception) {
+            toast("Gagal membagikan tema: ${e.message}")
+        }
+    }
+
     fun importFrom(uri: Uri) {
         try {
             val text = app.contentResolver.openInputStream(uri)?.bufferedReader()?.readText() ?: ""

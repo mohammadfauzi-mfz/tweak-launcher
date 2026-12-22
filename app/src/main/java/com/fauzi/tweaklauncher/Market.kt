@@ -294,7 +294,7 @@ fun MarketPage(vm: MainVm, onBack: () -> Unit) {
 
     suspend fun refresh(force: Boolean) {
         val (e, n) = if (force) true to true else Mkt.due(ctx)
-        if (e && Mkt.refreshEco(ctx)) eco.value = Mkt.loadEco(ctx)
+        if (e && Mkt.refreshEco(ctx)) { eco.value = Mkt.loadEco(ctx); Alerts.reschedule(ctx) }
         if (n && Mkt.refreshNews(ctx)) news.value = Mkt.loadNews(ctx)
     }
     LaunchedEffect(vm.cfg.mktTr, news.value) {
