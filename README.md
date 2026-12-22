@@ -98,3 +98,4 @@ Launcher Android untuk tweak performa **tanpa root**, memakai Shizuku. Tampilann
 - Tebak ikon dari paket impor lebih cerdas: alias paket, seluruh label, kata umum (google, android) diabaikan, dan cocok mirip untuk typo kecil.
 - Kartu forex di Beranda bisa dilipat; gestur geser kiri dan kanan bisa diatur di Pengaturan Gestur.
 - Grafik forex dan pemutar musik kini bagian Beranda yang urutannya bisa diatur di Pengaturan.
+- Halaman Pasar: garis waktu sesi trading XAUUSD (Sydney, Tokyo, London, New York) 24 jam dengan penanda waktu sekarang.

@@ -328,6 +328,8 @@ fun MarketPage(vm: MainVm, onBack: () -> Unit) {
             .border(1.dp, Pal.line, Pal.shape)
             .padding(horizontal = 14.dp, vertical = 12.dp)
 
+        SessionCard()
+
         // ---- kalender ekonomi
         Column(box, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Kalender Ekonomi USD (WITA)", color = Pal.text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
