@@ -83,7 +83,8 @@ fun SessionCard() {
         val labelW = 62.dp
         val tickH = listOf(0, 4, 8, 12, 16, 20, 24)
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val chartW = maxWidth - labelW
+            val totalW = maxWidth
+            val chartW = totalW - labelW
             val nowFrac = ((now - Instant.ofEpochMilli(now).atZone(WITA).toLocalDate().atStartOfDay(WITA).toInstant().toEpochMilli()).toFloat() / DAY_MS).coerceIn(0f, 1f)
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Box(Modifier.fillMaxWidth().height(14.dp)) {
@@ -93,7 +94,7 @@ fun SessionCard() {
                         Text(
                             String.format(Locale.US, "%02d", h % 24 + if (h == 24) 0 else 0).let { if (h == 24) "24" else it },
                             color = Pal.sub, fontSize = 10.sp,
-                            modifier = Modifier.offset(x = (x - w / 2).coerceAtLeast(labelW - 6.dp).coerceAtMost(maxWidth - 14.dp))
+                            modifier = Modifier.offset(x = (x - w / 2).coerceAtLeast(labelW - 6.dp).coerceAtMost(totalW - 14.dp))
                         )
                     }
                 }
