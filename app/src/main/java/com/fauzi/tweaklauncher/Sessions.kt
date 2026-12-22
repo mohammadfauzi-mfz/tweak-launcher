@@ -1,6 +1,9 @@
 package com.fauzi.tweaklauncher
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -58,6 +61,32 @@ private fun segments(s: Sess, now: Long): List<Pair<Float, Float>> {
         val from = maxOf(a, d0)
         val to = minOf(b, d1)
         if (to > from) out.add(((from - d0).toFloat() / DAY_MS) to ((to - d0).toFloat() / DAY_MS))
+    }
+    return out
+}
+
+/** Jam yang biasanya paling bergejolak: London buka (1 jam), New York buka (1 jam), dan London tumpang tindih New York. */
+private fun hotSegments(now: Long): List<Pair<Float, Float>> {
+    val day = Instant.ofEpochMilli(now).atZone(WITA).toLocalDate()
+    val d0 = day.atStartOfDay(WITA).toInstant().toEpochMilli()
+    val d1 = d0 + DAY_MS
+    val ldn = SESSIONS.first { it.name == "London" }
+    val ny = SESSIONS.first { it.name == "New York" }
+    val out = ArrayList<Pair<Float, Float>>()
+    fun add(a: Long, b: Long) {
+        val from = maxOf(a, d0)
+        val to = minOf(b, d1)
+        if (to > from) out.add(((from - d0).toFloat() / DAY_MS) to ((to - d0).toFloat() / DAY_MS))
+    }
+    for (off in -1L..1L) {
+        val base = day.plusDays(off)
+        val la = base.atTime(ldn.open, 0).atZone(ZoneId.of(ldn.zone)).toInstant().toEpochMilli()
+        val lb = base.atTime(ldn.close, 0).atZone(ZoneId.of(ldn.zone)).toInstant().toEpochMilli()
+        val na = base.atTime(ny.open, 0).atZone(ZoneId.of(ny.zone)).toInstant().toEpochMilli()
+        val nb = base.atTime(ny.close, 0).atZone(ZoneId.of(ny.zone)).toInstant().toEpochMilli()
+        add(la, la + 3_600_000L)
+        add(na, na + 3_600_000L)
+        add(maxOf(la, na), minOf(lb, nb))
     }
     return out
 }
@@ -122,6 +151,22 @@ fun SessionCard() {
                             }
                         }
                     }
+                    val hot = hotSegments(now)
+                    val hatch = Pal.text
+                    Canvas(Modifier.offset(x = labelW).width(chartW).height(98.dp)) {
+                        hot.forEach { (fa, fb) ->
+                            val l = size.width * fa
+                            val r = size.width * fb
+                            val h = size.height
+                            clipRect(l, 0f, r, h) {
+                                var x = l - h
+                                while (x < r) {
+                                    drawLine(hatch.copy(alpha = 0.6f), Offset(x, h), Offset(x + h, 0f), 1.6f)
+                                    x += 6.dp.toPx()
+                                }
+                            }
+                        }
+                    }
                     Box(
                         Modifier
                             .offset(x = labelW + chartW * nowFrac - 1.dp)
@@ -131,7 +176,7 @@ fun SessionCard() {
                     )
                 }
                 Text(
-                    "Garis vertikal = sekarang (" + java.text.SimpleDateFormat("HH:mm", Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("Asia/Makassar") }.format(java.util.Date(now)) +
+                    "Arsir = jam biasanya volatil (London buka, London dan New York tumpang tindih). Garis vertikal = sekarang (" + java.text.SimpleDateFormat("HH:mm", Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("Asia/Makassar") }.format(java.util.Date(now)) +
                         " WITA). Jam sesi: Sydney, Tokyo, London, dan New York 08:00-17:00 atau 09:00-18:00 waktu setempat; jam musim panas ikut menyesuaikan.",
                     color = Pal.sub, fontSize = 10.sp
                 )
