@@ -119,12 +119,9 @@ fun SessionCard() {
                 Box(Modifier.fillMaxWidth().height(14.dp)) {
                     tickH.forEach { h ->
                         val x = labelW + chartW * (h / 24f)
-                        val w = 30.dp
-                        Text(
-                            String.format(Locale.US, "%02d", h % 24 + if (h == 24) 0 else 0).let { if (h == 24) "24" else it },
-                            color = Pal.sub, fontSize = 10.sp,
-                            modifier = Modifier.offset(x = (x - w / 2).coerceAtLeast(labelW - 6.dp).coerceAtMost(totalW - 14.dp))
-                        )
+                        Box(Modifier.offset(x = x - 15.dp).width(30.dp), contentAlignment = Alignment.Center) {
+                            Text(String.format(Locale.US, "%02d", h), color = Pal.sub, fontSize = 10.sp, maxLines = 1)
+                        }
                     }
                 }
                 Box {
