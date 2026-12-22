@@ -131,7 +131,9 @@ object Mkt {
         Triple("https://news.google.com/rss/search?q=bitcoin&hl=en-US&gl=US&ceid=US:en", "BTC", true),
         Triple("https://news.google.com/rss/search?q=gold+price&hl=en-US&gl=US&ceid=US:en", "XAU", true),
         Triple("https://news.google.com/rss/search?q=bitcoin&hl=id&gl=ID&ceid=ID:id", "BTC", false),
-        Triple("https://news.google.com/rss/search?q=harga+emas&hl=id&gl=ID&ceid=ID:id", "XAU", false)
+        Triple("https://news.google.com/rss/search?q=harga+emas&hl=id&gl=ID&ceid=ID:id", "XAU", false),
+        Triple("https://news.google.com/rss/search?q=bitcoin+site:bloombergtechnoz.com&hl=id&gl=ID&ceid=ID:id", "BTC", false),
+        Triple("https://news.google.com/rss/search?q=emas+site:bloombergtechnoz.com&hl=id&gl=ID&ceid=ID:id", "XAU", false)
     )
 
     private fun parseRss(xml: String, tag: String, en: Boolean): List<NewsItem> {
