@@ -1,5 +1,6 @@
 package com.fauzi.tweaklauncher
 
+import androidx.compose.animation.togetherWith
 import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.foundation.gestures.drag
@@ -86,9 +87,23 @@ fun HomeScreen(vm: MainVm) {
                 }
             )
     ) {
-        if (vm.homePage == 1 && cfg.uiMode == "modern" && cfg.mktOn) Box(Modifier.weight(1f)) { MarketPage(vm) { vm.homePage = 0 } } else Column(
+        val showMkt = vm.homePage == 1 && cfg.uiMode == "modern" && cfg.mktOn
+        androidx.compose.animation.AnimatedContent(
+            targetState = showMkt,
+            modifier = Modifier.weight(1f),
+            transitionSpec = {
+                val toMkt = targetState
+                val e = androidx.compose.animation.core.FastOutSlowInEasing
+                (androidx.compose.animation.slideInHorizontally(androidx.compose.animation.core.tween(320, easing = e)) { w -> if (toMkt) -w / 3 else w / 3 } +
+                    androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(320))) togetherWith
+                    (androidx.compose.animation.slideOutHorizontally(androidx.compose.animation.core.tween(320, easing = e)) { w -> if (toMkt) w / 3 else -w / 3 } +
+                        androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(180)))
+            },
+            label = "homepage"
+        ) { mktPage ->
+        if (mktPage) Box(Modifier.fillMaxSize()) { MarketPage(vm) { vm.homePage = 0 } } else Column(
             Modifier
-                .weight(1f)
+                .fillMaxSize()
                 .verticalScroll(scroll)
                 .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
@@ -104,6 +119,7 @@ fun HomeScreen(vm: MainVm) {
                     "widgets" -> WidgetsBlock(vm)
                 }
             }
+        }
         }
         if (cfg.dockOn) Dock(vm)
     }

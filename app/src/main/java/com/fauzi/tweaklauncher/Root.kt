@@ -98,9 +98,10 @@ fun Root(vm: MainVm) {
                         }
                         val fwd = when (act) { "tabnext" -> true; "tabprev" -> false; else -> left }
                         if (mkt && kotlin.math.abs(d.x) > 100f && kotlin.math.abs(d.x) > kotlin.math.abs(d.y) * 1.5f && vm.menuApp == null) {
-                            // Beranda Modern punya dua halaman: Beranda dan Pasar. Geser kiri di Pasar lanjut ke Perawatan.
-                            if (fwd) { if (vm.homePage == 0) vm.homePage = 1 else { vm.homePage = 0; vm.screen = Screen.Care } }
-                            else if (vm.homePage == 1) vm.homePage = 0
+                            // Beranda Modern punya dua halaman: Pasar (kiri) dan Beranda.
+                            // Urutan: Pasar - Beranda - Perawatan - Aplikasi. Pasar ada di kiri Beranda.
+                            if (fwd) { if (vm.homePage == 1) vm.homePage = 0 else vm.screen = Screen.Care }
+                            else if (vm.homePage == 0) vm.homePage = 1
                         } else if (i >= 0 && !consumed && kotlin.math.abs(d.x) > 120f && kotlin.math.abs(d.x) > kotlin.math.abs(d.y) * 2f) {
                             val n = if (fwd) i + 1 else i - 1
                             if (n in tabs.indices && vm.menuApp == null) vm.screen = tabs[n]
