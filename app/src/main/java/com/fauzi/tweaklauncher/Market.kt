@@ -259,6 +259,38 @@ object Mkt {
         return eco to news
     }
 
+    private fun num(t: String): Double? {
+        val m = Regex("-?[0-9][0-9,]*\\.?[0-9]*").find(t.replace(" ", "")) ?: return null
+        var v = m.value.replace(",", "").toDoubleOrNull() ?: return null
+        val rest = t.substring(t.indexOf(m.value) + m.value.length).trim().uppercase()
+        v *= when {
+            rest.startsWith("K") -> 1e3
+            rest.startsWith("M") -> 1e6
+            rest.startsWith("B") -> 1e9
+            rest.startsWith("T") -> 1e12
+            else -> 1.0
+        }
+        return v
+    }
+
+    /**
+     * Perkiraan kasar arah XAUUSD dan BTCUSD dari prakiraan versus data sebelumnya.
+     * +1 = prakiraan menunjukkan data USD lebih lemah (dolar cenderung turun, emas dan BTC cenderung naik),
+     * -1 = lebih kuat, 0 = tidak ada tebakan (tanpa angka, pidato, keputusan suku bunga, dan sejenisnya).
+     */
+    fun bias(title: String, forecast: String, previous: String): Int {
+        val t = title.lowercase()
+        val skip = listOf("speaks", "testif", "fomc", "rate decision", "statement", "minutes", "press conference", "auction",
+            "beige book", "projections", "trade balance", "budget", "current account", "president", "chair")
+        if (skip.any { t.contains(it) }) return 0
+        val f = num(forecast) ?: return 0
+        val p = num(previous) ?: return 0
+        if (f == p) return 0
+        val inverse = t.contains("unemployment") || t.contains("jobless") || t.contains("claims")
+        val weaker = if (inverse) f > p else f < p
+        return if (weaker) 1 else -1
+    }
+
     fun witaFmt(pattern: String) = SimpleDateFormat(pattern, Locale("id", "ID")).apply { timeZone = WITA }
 
     fun startOfTodayWita(): Long {
@@ -347,7 +379,15 @@ fun MarketPage(vm: MainVm, onBack: () -> Unit) {
                     Box(Modifier.size(9.dp).clip(CircleShape).background(if (e.high) HIGH else MED))
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(e.title, color = Pal.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        val bias = Mkt.bias(e.title, e.forecast, e.previous)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(e.title, color = Pal.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                            if (bias != 0) Text(
+                                if (bias > 0) "  (+)" else "  (-)",
+                                color = if (bias > 0) Color(0xFF34C759) else Color(0xFFFF453A),
+                                fontSize = 13.sp, fontWeight = FontWeight.Bold
+                            )
+                        }
                         val fp = buildString {
                             if (e.forecast.isNotEmpty()) append("  Prakiraan ${e.forecast}")
                             if (e.previous.isNotEmpty()) append("  Sebelumnya ${e.previous}")
@@ -357,7 +397,7 @@ fun MarketPage(vm: MainVm, onBack: () -> Unit) {
                     Text(if (e.high) "Tinggi" else "Sedang", color = if (e.high) HIGH else MED, fontSize = 11.sp)
                 }
             }
-            Text("Dampak sedang dan tinggi. Emas dan BTC sensitif terhadap data USD (NFP, CPI, FOMC, suku bunga).", color = Pal.sub, fontSize = 10.sp)
+            Text("Dampak sedang dan tinggi. Emas dan BTC sensitif terhadap data USD (NFP, CPI, FOMC, suku bunga). (+) = prakiraan lebih lemah dari data sebelumnya, emas dan BTC cenderung naik; (-) = lebih kuat, cenderung turun. Perkiraan kasar, bukan sinyal trading: pasar bereaksi pada angka aktual.", color = Pal.sub, fontSize = 10.sp)
         }
 
         // ---- berita

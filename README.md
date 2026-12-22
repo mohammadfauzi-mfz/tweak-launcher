@@ -105,3 +105,4 @@ Launcher Android untuk tweak performa **tanpa root**, memakai Shizuku. Tampilann
 - Pengingat pasar: notifikasi 15 menit sebelum berita USD berdampak tinggi dan 10 menit sebelum sesi London dan New York buka (opsional).
 - Kartu sesi trading menampilkan hitung mundur buka dan tutup sesi berikutnya.
 - Tema tambahan: Retro Terminal, Kertas, dan preset Cyberpunk Es, Darah, Emas; tema bisa dibagikan dan dimuat sebagai berkas.
+- Kalender ekonomi: tanda (+) dan (-) perkiraan arah XAUUSD dan BTCUSD dari prakiraan versus data sebelumnya.
